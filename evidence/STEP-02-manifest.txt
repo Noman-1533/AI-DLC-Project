@@ -1,0 +1,18 @@
+$ cat .specsmd/manifest.yaml
+flow: aidlc
+version: 0.1.74
+installed_at: '2026-10-26T13:54:52.639Z'
+tools:
+  - claude
+
+$ ls .specsmd/aidlc/agents/
+construction-agent.md
+inception-agent.md
+master-agent.md
+operations-agent.md
+
+$ ls .claude/commands/
+specsmd-construction-agent.md
+specsmd-inception-agent.md
+specsmd-master-agent.md
+specsmd-operations-agent.md
