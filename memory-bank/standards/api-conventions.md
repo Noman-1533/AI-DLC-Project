@@ -2,7 +2,7 @@
 standard: api-conventions
 status: approved
 approved_by: human (requested lightweight version)
-approved_at: 2026-10-26T14:55:00Z
+approved_at: 2026-10-26T14:25:00Z
 depends_on: [tech-stack, coding-standards]
 ---
 
