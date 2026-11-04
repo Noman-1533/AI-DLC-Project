@@ -65,7 +65,20 @@ Also delivers **DB-5** and the printer part of **DB-6**.
 
 ## Story Summary
 
-Stories are created in Step 11.
+| Metric | Count |
+|--------|-------|
+| Total Stories | 3 |
+| Must Have | 2 |
+| Should Have | 0 |
+| Could Have | 1 |
+
+### Stories
+
+| Story ID | Goal | Priority | Status |
+|----------|------|----------|--------|
+| 001-compose-ticket-from-records | a weighing ticket built from the stored records of the completed batch, with a scannable barcode | Must | Planned |
+| 002-print-ticket-via-printer | to print the ticket (F1) and, if the printer is down, retry later without affecting the completed batch | Must | Planned |
+| 003-reprint-ticket | to reprint a ticket that is clearly marked as a reprint | Could | Planned |
 
 ---
 

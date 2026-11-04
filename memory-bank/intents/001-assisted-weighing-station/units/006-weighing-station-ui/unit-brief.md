@@ -79,7 +79,25 @@ The operator HMI that **reproduces the supplied prototype's functional experienc
 
 ## Story Summary
 
-Stories are created in Step 11.
+| Metric | Count |
+|--------|-------|
+| Total Stories | 8 |
+| Must Have | 8 |
+| Should Have | 0 |
+| Could Have | 0 |
+
+### Stories
+
+| Story ID | Goal | Priority | Status |
+|----------|------|----------|--------|
+| 001-station-shell-and-status-strip | the station screen to always show who I am, which station and batch I am on, the time, and the live health of every device | Must | Planned |
+| 002-batch-queue-screen | a "Select batch" screen where I touch or scan a released batch to start weighing it | Must | Planned |
+| 003-weigh-screen-live-readout | a weigh screen showing the active component, its scale, a large live readout with a coloured bar, and what is still to weigh | Must | Planned |
+| 004-weigh-screen-actions | large OK · Confirm (F1), Re-tare (F2) and Quit (F4) keys, plus scan-to-verify, that behave exactly as the station rules say | Must | Planned |
+| 005-overshoot-panel-and-override-dialog | an unmistakable over-tolerance warning with the surplus and my options, and a supervisor PIN dialog for an authorised exception | Must | Planned |
+| 006-completion-screen-and-ticket | a "Confirm & print" screen that summarises the finished batch, shows whether it reached OrgaTEX, previews the ticket and lets me print and move to the next batch | Must | Planned |
+| 007-training-simulation-panel | a clearly separate simulation panel to dispense, overshoot, set exact weights, remove material, scan codes, inject faults and reset | Must | Planned |
+| 008-end-to-end-batch-and-failure-scenarios | automated end-to-end tests that run the complete B-24187 batch and every defined failure through the real UI, server and dummies | Must | Planned |
 
 ---
 

@@ -74,7 +74,21 @@ Also delivers **DB-3** (server side), **DB-4** and **DB-6** (scale/scanner fault
 
 ## Story Summary
 
-Stories are created in Step 11.
+| Metric | Count |
+|--------|-------|
+| Total Stories | 4 |
+| Must Have | 4 |
+| Should Have | 0 |
+| Could Have | 0 |
+
+### Stories
+
+| Story ID | Goal | Priority | Status |
+|----------|------|----------|--------|
+| 001-read-live-weight-and-tare | to list the station's scales, read each scale's current net weight with a stable flag, and tare it | Must | Planned |
+| 002-simulate-dispense-and-exact-weight | training controls that make a dummy scale dispense towards a landing value, overshoot, take an exact weight, or have material removed | Must | Planned |
+| 003-detect-scale-offline | the station to know within 2 seconds when a scale stops reporting, and when it comes back | Must | Planned |
+| 004-scanner-status-and-scan-injection | a Dummy Scanner whose status I can toggle and through which I can "scan" a code | Must | Planned |
 
 ---
 

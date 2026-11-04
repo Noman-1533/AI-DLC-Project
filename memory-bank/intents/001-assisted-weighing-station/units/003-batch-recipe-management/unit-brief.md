@@ -76,7 +76,20 @@ Also seeds the WeighingMS-side master data from the DB-2 scenario file (containe
 
 ## Story Summary
 
-Stories are created in Step 11.
+| Metric | Count |
+|--------|-------|
+| Total Stories | 3 |
+| Must Have | 3 |
+| Should Have | 0 |
+| Could Have | 0 |
+
+### Stories
+
+| Story ID | Goal | Priority | Status |
+|----------|------|----------|--------|
+| 001-view-station-batch-queue | to see the batch queue for my station, with each batch's status and whether I can start it | Must | Planned |
+| 002-select-released-batch | to select a released batch by touching it or scanning its barcode, and be refused if it is not released | Must | Planned |
+| 003-load-recipe-with-lot-and-container | the selected batch's recipe loaded with every component's target, tolerance, lot and container | Must | Planned |
 
 ---
 

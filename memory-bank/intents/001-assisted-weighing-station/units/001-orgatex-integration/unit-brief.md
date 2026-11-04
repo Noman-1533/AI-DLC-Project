@@ -70,7 +70,20 @@ Also delivers **DB-1**, **DB-2** (OrgaTEX part + seed loader) and **DB-6** (Orga
 
 ## Story Summary
 
-Stories are created in Step 11.
+| Metric | Count |
+|--------|-------|
+| Total Stories | 3 |
+| Must Have | 3 |
+| Should Have | 0 |
+| Could Have | 0 |
+
+### Stories
+
+| Story ID | Goal | Priority | Status |
+|----------|------|----------|--------|
+| 001-serve-batches-and-recipes | the Dummy OrgaTEX API to serve the station's batch queue, batch headers and recipes from a seeded training scenario | Must | Planned |
+| 002-accept-consumption-write-back | the Dummy OrgaTEX to accept the batch status change to WEIGHING, and an idempotent consumption posting that marks the batch WEIGHED | Must | Planned |
+| 003-simulate-orgatex-outage-and-reset | to make the Dummy OrgaTEX unavailable, restore it, and reset the training scenario | Must | Planned |
 
 ---
 

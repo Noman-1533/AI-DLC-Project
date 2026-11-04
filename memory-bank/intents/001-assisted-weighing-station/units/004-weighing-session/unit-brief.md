@@ -114,7 +114,30 @@ It also orchestrates FR-17 (the contract is owned by 001).
 
 ## Story Summary
 
-Stories are created in Step 11.
+| Metric | Count |
+|--------|-------|
+| Total Stories | 13 |
+| Must Have | 12 |
+| Should Have | 1 |
+| Could Have | 0 |
+
+### Stories
+
+| Story ID | Goal | Priority | Status |
+|----------|------|----------|--------|
+| 001-start-or-resume-session | to identify myself and start weighing a selected batch, or pick up where I left off after a quit or a restart | Must | Planned |
+| 002-select-scale-automatically | the station to pick the right scale for each component automatically | Must | Planned |
+| 003-evaluate-weight-against-tolerance | each live reading turned into target, still-to-weigh, a progress position and a clear zone (under / near / ok / over) | Must | Planned |
+| 004-tare-and-retare-component | the scale tared with the empty container when a component becomes active, and to re-tare (F2) if I need to restart it | Must | Planned |
+| 005-verify-dyestuff-by-scan | to scan the dyestuff container's code and be told whether it is the right dyestuff | Should | Planned |
+| 006-confirm-component-weighing | to confirm a component (OK, F1) when its weight is within tolerance, creating a permanent record | Must | Planned |
+| 007-progress-components-and-quit | the next component to become active automatically after each confirmation, in recipe order, and to be able to quit (F4) a component and return to the queue | Must | Planned |
+| 008-detect-overshoot-and-surplus | to be told clearly when I have dispensed too much, by how much, and what I can do about it | Must | Planned |
+| 009-supervisor-override | to authorise confirming an out-of-tolerance weight with my PIN and a reason | Must | Planned |
+| 010-complete-batch | the batch to complete automatically when the last component is confirmed, with a summary of what was dispensed | Must | Planned |
+| 011-write-back-consumption-with-retry | the actual consumption of a completed batch written back to OrgaTEX exactly once, even if OrgaTEX is temporarily down | Must | Planned |
+| 012-batch-weighing-history-and-audit | to retrieve a batch's complete weighing history and audit trail | Must | Planned |
+| 013-station-status-aggregation | one up-to-date view of the health of both scales, the scanner, the printer and OrgaTEX | Must | Planned |
 
 ---
 

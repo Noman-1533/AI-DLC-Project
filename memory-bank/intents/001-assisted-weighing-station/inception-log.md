@@ -22,7 +22,7 @@ status: in-progress
 | UI/UX analysis | ✅ confirmed (Step 8 — user proceeded to Step 9) | ui-analysis.md |
 | System Context | ✅ approved (2026-11-04T12:04:35Z), SC-1 accepted | system-context.md |
 | Units | ✅ approved (Checkpoint 3, 2026-11-04T12:19:48Z), 6 units | units.md, units/{UUU}-{unit}/unit-brief.md |
-| Stories | ⬜ | units/{unit-name}/stories/*.md |
+| Stories | 🟡 draft — for review (2026-11-04T12:21:39Z), 34 stories | units/{UUU}-{unit}/stories/*.md, memory-bank/story-index.md |
 | Bolt Plan | ⬜ | memory-bank/bolts/ |
 
 ## Summary
@@ -32,19 +32,19 @@ status: in-progress
 | Functional Requirements | 21 |
 | Non-Functional Requirements | 18 |
 | Units | 6 |
-| Stories | — |
+| Stories | 34 |
 | Bolts Planned | — |
 
 ## Units Breakdown
 
 | Unit | Stories | Bolts | Priority |
 |------|---------|-------|----------|
-| 001-orgatex-integration | — | ~2 (Simple) | Must |
-| 002-device-integration | — | ~2 (Simple) | Must |
-| 003-batch-recipe-management | — | ~1 (Simple) | Must |
-| 004-weighing-session | — | ~4 (DDD) | Must |
-| 005-ticket-printing | — | ~1 (Simple) | Must |
-| 006-weighing-station-ui | — | ~4 (Simple) | Must |
+| 001-orgatex-integration | 3 | ~2 (Simple) | Must |
+| 002-device-integration | 4 | ~2 (Simple) | Must |
+| 003-batch-recipe-management | 3 | ~1 (Simple) | Must |
+| 004-weighing-session | 13 | ~4 (DDD) | Must |
+| 005-ticket-printing | 3 | ~1 (Simple) | Must |
+| 006-weighing-station-ui | 8 | ~4 (Simple) | Must |
 
 ## Decision Log
 
