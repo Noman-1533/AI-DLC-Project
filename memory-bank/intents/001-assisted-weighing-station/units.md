@@ -1,8 +1,8 @@
 ---
 intent: 001-assisted-weighing-station
 phase: inception
-status: draft
-updated: 2026-11-04T12:04:35Z
+status: units-decomposed
+updated: 2026-11-04T12:19:48Z
 ---
 
 # Assisted Dyestuff Weighing Station (WeighingMS) - Unit Decomposition

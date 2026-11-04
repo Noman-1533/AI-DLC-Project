@@ -2,11 +2,11 @@
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
 phase: inception
-status: draft
+status: ready
 unit_type: backend
 default_bolt_type: ddd-construction-bolt
 created: 2026-11-04T12:04:35Z
-updated: 2026-11-04T12:04:35Z
+updated: 2026-11-04T12:19:48Z
 ---
 
 # Unit Brief: Weighing Session (core domain)
