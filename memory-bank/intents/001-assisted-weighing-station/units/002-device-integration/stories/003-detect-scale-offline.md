@@ -2,7 +2,7 @@
 id: 003-detect-scale-offline
 unit: 002-device-integration
 intent: 001-assisted-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-11-04T12:21:39Z
 assigned_bolt: 004-device-integration

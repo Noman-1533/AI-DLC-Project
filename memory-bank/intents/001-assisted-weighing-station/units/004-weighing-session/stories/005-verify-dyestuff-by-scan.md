@@ -2,7 +2,7 @@
 id: 005-verify-dyestuff-by-scan
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
-status: draft
+status: ready
 priority: should
 created: 2026-11-04T12:21:39Z
 assigned_bolt: 010-weighing-session

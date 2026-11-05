@@ -2,7 +2,7 @@
 id: 002-batch-queue-screen
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-11-04T12:21:39Z
 assigned_bolt: 008-weighing-station-ui

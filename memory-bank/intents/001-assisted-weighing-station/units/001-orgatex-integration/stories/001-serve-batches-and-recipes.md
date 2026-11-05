@@ -2,7 +2,7 @@
 id: 001-serve-batches-and-recipes
 unit: 001-orgatex-integration
 intent: 001-assisted-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-11-04T12:21:39Z
 assigned_bolt: 001-orgatex-integration

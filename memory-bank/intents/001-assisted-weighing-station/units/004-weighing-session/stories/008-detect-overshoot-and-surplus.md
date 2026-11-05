@@ -2,7 +2,7 @@
 id: 008-detect-overshoot-and-surplus
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-11-04T12:21:39Z
 assigned_bolt: 012-weighing-session

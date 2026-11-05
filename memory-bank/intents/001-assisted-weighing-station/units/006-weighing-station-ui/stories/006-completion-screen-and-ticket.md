@@ -2,7 +2,7 @@
 id: 006-completion-screen-and-ticket
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-11-04T12:21:39Z
 assigned_bolt: 016-weighing-station-ui

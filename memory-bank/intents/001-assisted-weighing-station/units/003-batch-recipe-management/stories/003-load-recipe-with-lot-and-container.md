@@ -2,7 +2,7 @@
 id: 003-load-recipe-with-lot-and-container
 unit: 003-batch-recipe-management
 intent: 001-assisted-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-11-04T12:21:39Z
 assigned_bolt: 006-batch-recipe-management

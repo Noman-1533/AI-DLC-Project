@@ -2,7 +2,7 @@
 id: 002-print-ticket-via-printer
 unit: 005-ticket-printing
 intent: 001-assisted-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-11-04T12:21:39Z
 assigned_bolt: 005-ticket-printing
