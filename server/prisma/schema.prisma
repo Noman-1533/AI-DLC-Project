@@ -1,0 +1,73 @@
+// WeighingMS data model (Prisma 7, PostgreSQL 16).
+//
+// Two PostgreSQL schemas (data-stack standard):
+//   orgatex    - owned ONLY by the training Dummy OrgaTEX module (modules/dummy-orgatex).
+//                WeighingMS never reads it directly; it goes through ORGATEX_GATEWAY over HTTP.
+//   weighingms - WeighingMS's own records (models arrive with units 003/004).
+//
+// Quantities are integer milligrams (Int, `Mg` suffix). Timestamps are timestamptz (UTC).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["orgatex", "weighingms"]
+}
+
+// ─── orgatex schema (Dummy OrgaTEX, training substitute) ────────────────────
+
+enum OrgatexBatchStatus {
+  QUEUED
+  RELEASED
+  WEIGHING
+  WEIGHED
+  CANCELLED
+
+  @@schema("orgatex")
+}
+
+enum OrgatexUom {
+  g
+  kg
+
+  @@schema("orgatex")
+}
+
+model OrgatexBatch {
+  batchId        String                   @id @map("batch_id")
+  orderNo        String                   @map("order_no")
+  machine        String
+  fabric         String
+  fabricWeightMg Int                      @map("fabric_weight_mg")
+  shade          String
+  status         OrgatexBatchStatus
+  stationId      String                   @map("station_id")
+  queuePosition  Int                      @map("queue_position")
+  releasedAt     DateTime?                @map("released_at") @db.Timestamptz(3)
+  components     OrgatexRecipeComponent[]
+
+  @@index([stationId, queuePosition])
+  @@map("batch")
+  @@schema("orgatex")
+}
+
+model OrgatexRecipeComponent {
+  batchId      String       @map("batch_id")
+  seq          Int
+  dyestuffCode String       @map("dyestuff_code")
+  name         String
+  colour       String
+  targetMg     Int          @map("target_mg")
+  toleranceMg  Int          @map("tolerance_mg")
+  uom          OrgatexUom
+  lotNo        String       @map("lot_no")
+  batch        OrgatexBatch @relation(fields: [batchId], references: [batchId], onDelete: Cascade)
+
+  @@id([batchId, seq])
+  @@map("recipe_component")
+  @@schema("orgatex")
+}

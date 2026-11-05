@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+package-lock.json
+server/src/generated
+server/prisma/migrations
+.specsmd
+.claude
+memory-bank
+evidence
+docs
+*.md

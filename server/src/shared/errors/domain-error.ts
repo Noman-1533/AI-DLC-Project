@@ -1,0 +1,31 @@
+/**
+ * Stable, UPPER_SNAKE error codes and their HTTP status (api-conventions).
+ * Clients and tests assert on `code`. Later bolts only add rows to this table.
+ */
+export const ERROR_HTTP_STATUS = {
+  VALIDATION_FAILED: 400,
+  NOT_FOUND: 404,
+  BATCH_NOT_FOUND: 404,
+  INTERNAL_ERROR: 500,
+  ORGATEX_UNAVAILABLE: 503,
+} as const satisfies Record<string, number>;
+
+export type ErrorCode = keyof typeof ERROR_HTTP_STATUS;
+
+export type ErrorDetails = Record<string, unknown>;
+
+/** An expected, business-meaningful failure. Mapped to `{ error: { code, message, details } }`. */
+export class DomainError extends Error {
+  constructor(
+    readonly code: ErrorCode,
+    message: string,
+    readonly details: ErrorDetails = {},
+  ) {
+    super(message);
+    this.name = 'DomainError';
+  }
+
+  get httpStatus(): number {
+    return ERROR_HTTP_STATUS[this.code];
+  }
+}

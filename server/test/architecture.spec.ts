@@ -1,0 +1,51 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
+/**
+ * Boundary rules B2 / B7 (system-context): the training Dummy OrgaTEX owns the `orgatex`
+ * schema, and WeighingMS reaches it only through ORGATEX_GATEWAY over HTTP.
+ */
+const SRC = join(__dirname, '..', 'src');
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) return name === 'generated' ? [] : sourceFiles(full);
+    return full.endsWith('.ts') && !full.endsWith('.spec.ts') ? [full] : [];
+  });
+}
+
+const files = sourceFiles(SRC).map((full) => ({
+  path: relative(SRC, full).split(sep).join('/'),
+  code: readFileSync(full, 'utf8'),
+}));
+
+describe('architecture boundaries', () => {
+  it('finds the source files it guards', () => {
+    expect(files.length).toBeGreaterThan(10);
+  });
+
+  it('only modules/dummy-orgatex/infrastructure touches the orgatex Prisma models', () => {
+    const offenders = files
+      .filter((f) => /\.orgatex(Batch|RecipeComponent)\b/.test(f.code))
+      .map((f) => f.path)
+      .filter((p) => !p.startsWith('modules/dummy-orgatex/infrastructure/'));
+    expect(offenders).toEqual([]);
+  });
+
+  it('nothing outside the dummy imports it, except the composition root (app.module.ts)', () => {
+    const offenders = files
+      .filter((f) => /from '[^']*dummy-orgatex\/[^']*'/.test(f.code))
+      .map((f) => f.path)
+      .filter((p) => !p.startsWith('modules/dummy-orgatex/') && p !== 'app.module.ts');
+    expect(offenders).toEqual([]);
+  });
+
+  it('the OrgaTEX gateway never uses the database (it talks HTTP only)', () => {
+    const offenders = files
+      .filter((f) => f.path.startsWith('modules/orgatex-gateway/'))
+      .filter((f) => /prisma/i.test(f.code))
+      .map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+});

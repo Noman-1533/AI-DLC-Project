@@ -1,0 +1,31 @@
+import { resolve } from 'node:path';
+import { Logger } from '@nestjs/common';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { config as loadEnv } from 'dotenv';
+import { PrismaClient } from '../src/generated/prisma/client';
+import { loadScenario, readScenario, SCENARIO_FILE } from './seed/load-scenario';
+
+/** `npm run db:seed` - loads prisma/seed/training-scenario.json into the database. */
+async function main(): Promise<void> {
+  loadEnv({ path: resolve(__dirname, '..', '..', '.env'), quiet: true });
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error('DATABASE_URL is not set');
+
+  const logger = new Logger('Seed');
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  try {
+    const scenario = readScenario();
+    await loadScenario(prisma, scenario);
+    const components = scenario.orgatex.batches.reduce((n, b) => n + b.recipe.length, 0);
+    logger.log(
+      `Loaded ${SCENARIO_FILE}: ${scenario.orgatex.batches.length} batches, ${components} recipe components`,
+    );
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((error: unknown) => {
+  new Logger('Seed').error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

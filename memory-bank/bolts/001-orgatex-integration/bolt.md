@@ -3,19 +3,30 @@ id: 001-orgatex-integration
 unit: 001-orgatex-integration
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [001-serve-batches-and-recipes]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 001-serve-batches-and-recipes
+created: '2026-11-04T12:38:32Z'
+started: '2026-11-05T06:39:49Z'
+completed: '2026-11-05T12:32:37Z'
 current_stage: null
-stages_completed: []
-
+stages_completed:
+  - name: plan
+    completed: '2026-11-05T10:52:39Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-11-05T12:29:07Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-11-05T12:32:26Z'
+    artifact: test-walkthrough.md
 requires_bolts: []
-enables_bolts: [002-orgatex-integration, 003-device-integration, 005-ticket-printing]
+enables_bolts:
+  - 002-orgatex-integration
+  - 003-device-integration
+  - 005-ticket-printing
 requires_units: []
 blocks: false
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1
@@ -46,9 +57,9 @@ Stand up the runnable skeleton (npm workspaces, NestJS server with `/api` prefix
 
 ## Stages
 
-- [ ] **1. Plan**: Pending → implementation-plan.md
-- [ ] **2. Implement**: Pending → source code + implementation-walkthrough.md
-- [ ] **3. Test**: Pending → test-walkthrough.md
+- ✅ **1. Plan**: Complete (approved 2026-11-05T10:52:39Z, Checkpoint 5) → implementation-plan.md
+- ✅ **2. Implement**: Complete (approved 2026-11-05T12:29:07Z) → source code + implementation-walkthrough.md
+- ✅ **3. Test**: Complete (approved 2026-11-05T12:32:26Z) → test-walkthrough.md
 
 Human validation checkpoint after the Plan stage and after Test (Workbook Checkpoint 5 pattern).
 
@@ -77,8 +88,8 @@ Human validation checkpoint after the Plan stage and after Test (Workbook Checkp
 
 ## Success Criteria
 
-- [ ] All included stories implemented and their acceptance criteria met
-- [ ] Tests passing; `npm run check` green
-- [ ] Coverage targets respected (domain 100% branches, server ≥ 80%)
-- [ ] Human review complete
+- [x] All included stories implemented and their acceptance criteria met
+- [x] Tests passing; `npm run check` green
+- [ ] Coverage targets respected (domain 100% branches, server ≥ 80%): server lines 98.83%, branches 77.22%; no domain layer yet (see test-walkthrough.md)
+- [x] Human review complete
 - [ ] Commits follow `feat(001-orgatex-integration): ...`

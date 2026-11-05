@@ -1,0 +1,180 @@
+# WB-18 API tests - Dummy OrgaTEX read contract (bolt 001-orgatex-integration)
+# Captured 2026-11-05T11:12:15Z against the built app (npm run build && npm start), seed loaded by npm run db:seed
+
+$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches
+{
+  "items": [
+    {
+      "batchId": "B-24187",
+      "orderNo": "SO-9931",
+      "machine": "JET-04",
+      "fabric": "100% CTN knit · 480 kg",
+      "fabricWeightMg": 480000000,
+      "shade": "Teal 4C",
+      "status": "RELEASED",
+      "stationId": "STN-01",
+      "releasedAt": "2026-11-05T06:12:00.000Z",
+      "componentCount": 5
+    },
+    {
+      "batchId": "B-24188",
+      "orderNo": "SO-9931",
+      "machine": "JET-07",
+      "fabric": "100% CTN knit · 520 kg",
+      "fabricWeightMg": 520000000,
+      "shade": "Teal 4C",
+      "status": "RELEASED",
+      "stationId": "STN-01",
+      "releasedAt": "2026-11-05T06:12:00.000Z",
+      "componentCount": 5
+    },
+    {
+      "batchId": "B-24190",
+      "orderNo": "SO-9944",
+      "machine": "JET-02",
+      "fabric": "CVC fleece · 310 kg",
+      "fabricWeightMg": 310000000,
+      "shade": "Navy 12",
+      "status": "QUEUED",
+      "stationId": "STN-01",
+      "releasedAt": null,
+      "componentCount": 7
+    },
+    {
+      "batchId": "B-24191",
+      "orderNo": "SO-9947",
+      "machine": "WINCH-01",
+      "fabric": "Viscose jersey · 190 kg",
+      "fabricWeightMg": 190000000,
+      "shade": "Rose 08",
+      "status": "QUEUED",
+      "stationId": "STN-01",
+      "releasedAt": null,
+      "componentCount": 4
+    }
+  ]
+}
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-24187
+{
+  "batchId": "B-24187",
+  "orderNo": "SO-9931",
+  "machine": "JET-04",
+  "fabric": "100% CTN knit · 480 kg",
+  "fabricWeightMg": 480000000,
+  "shade": "Teal 4C",
+  "status": "RELEASED",
+  "stationId": "STN-01",
+  "releasedAt": "2026-11-05T06:12:00.000Z",
+  "componentCount": 5
+}
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-24187/recipe
+{
+  "batchId": "B-24187",
+  "shade": "Teal 4C",
+  "items": [
+    {
+      "seq": 1,
+      "dyestuffCode": "DYE-1180",
+      "name": "Remazol Brill. Blue RSPL",
+      "colour": "#1f4fa8",
+      "targetMg": 1240000,
+      "toleranceMg": 6000,
+      "uom": "g",
+      "lotNo": "2026-0341"
+    },
+    {
+      "seq": 2,
+      "dyestuffCode": "DYE-2204",
+      "name": "Remazol Red RB",
+      "colour": "#b8253a",
+      "targetMg": 386000,
+      "toleranceMg": 2000,
+      "uom": "g",
+      "lotNo": "2026-0298"
+    },
+    {
+      "seq": 3,
+      "dyestuffCode": "DYE-4471",
+      "name": "Remazol Yellow RGB",
+      "colour": "#d9a520",
+      "targetMg": 94000,
+      "toleranceMg": 500,
+      "uom": "g",
+      "lotNo": "2026-0387"
+    },
+    {
+      "seq": 4,
+      "dyestuffCode": "AUX-0101",
+      "name": "Sodium Sulphate",
+      "colour": "#c9d2dc",
+      "targetMg": 24000000,
+      "toleranceMg": 120000,
+      "uom": "kg",
+      "lotNo": "2026-0112"
+    },
+    {
+      "seq": 5,
+      "dyestuffCode": "AUX-0107",
+      "name": "Soda Ash",
+      "colour": "#e4eaf0",
+      "targetMg": 9600000,
+      "toleranceMg": 48000,
+      "uom": "kg",
+      "lotNo": "2026-0155"
+    }
+  ]
+}
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-00000
+{
+  "error": {
+    "code": "BATCH_NOT_FOUND",
+    "message": "Batch B-00000 not found",
+    "details": {
+      "batchId": "B-00000"
+    }
+  }
+}
+HTTP 404
+
+$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/b-24187/recipe
+{
+  "error": {
+    "code": "BATCH_NOT_FOUND",
+    "message": "Batch b-24187 not found",
+    "details": {
+      "batchId": "b-24187"
+    }
+  }
+}
+HTTP 404
+
+$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches?stationId=a%20b
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Request validation failed",
+    "details": {
+      "fields": [
+        {
+          "field": "stationId",
+          "constraints": [
+            "stationId must be 1-32 letters, digits or dashes"
+          ]
+        }
+      ]
+    }
+  }
+}
+HTTP 400
+
+$ curl -s -o /dev/null -w 'HTTP %{http_code} %{content_type}' http://localhost:3000/api/docs
+HTTP 200 text/html; charset=utf-8
+
+$ curl -s -o /dev/null -w 'HTTP %{http_code} %{content_type}' http://localhost:3000/   (built UI served by NestJS)
+HTTP 200 text/html; charset=utf-8

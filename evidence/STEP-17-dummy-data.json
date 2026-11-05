@@ -1,0 +1,274 @@
+{
+  "$comment": "WeighingMS training scenario - THE single source of scenario data (DB-2). Loaded by `npm run db:seed`. Quantities are integer milligrams. Workbook evidence: STEP-17-dummy-data.json.",
+  "scenario": "assisted-weighing-training",
+  "version": 1,
+  "orgatex": {
+    "batches": [
+      {
+        "batchId": "B-24187",
+        "orderNo": "SO-9931",
+        "machine": "JET-04",
+        "fabric": "100% CTN knit · 480 kg",
+        "fabricWeightMg": 480000000,
+        "shade": "Teal 4C",
+        "status": "RELEASED",
+        "stationId": "STN-01",
+        "releasedAt": "2026-11-05T06:12:00.000Z",
+        "recipe": [
+          {
+            "seq": 1,
+            "dyestuffCode": "DYE-1180",
+            "name": "Remazol Brill. Blue RSPL",
+            "colour": "#1f4fa8",
+            "targetMg": 1240000,
+            "toleranceMg": 6000,
+            "uom": "g",
+            "lotNo": "2026-0341"
+          },
+          {
+            "seq": 2,
+            "dyestuffCode": "DYE-2204",
+            "name": "Remazol Red RB",
+            "colour": "#b8253a",
+            "targetMg": 386000,
+            "toleranceMg": 2000,
+            "uom": "g",
+            "lotNo": "2026-0298"
+          },
+          {
+            "seq": 3,
+            "dyestuffCode": "DYE-4471",
+            "name": "Remazol Yellow RGB",
+            "colour": "#d9a520",
+            "targetMg": 94000,
+            "toleranceMg": 500,
+            "uom": "g",
+            "lotNo": "2026-0387"
+          },
+          {
+            "seq": 4,
+            "dyestuffCode": "AUX-0101",
+            "name": "Sodium Sulphate",
+            "colour": "#c9d2dc",
+            "targetMg": 24000000,
+            "toleranceMg": 120000,
+            "uom": "kg",
+            "lotNo": "2026-0112"
+          },
+          {
+            "seq": 5,
+            "dyestuffCode": "AUX-0107",
+            "name": "Soda Ash",
+            "colour": "#e4eaf0",
+            "targetMg": 9600000,
+            "toleranceMg": 48000,
+            "uom": "kg",
+            "lotNo": "2026-0155"
+          }
+        ]
+      },
+      {
+        "batchId": "B-24188",
+        "orderNo": "SO-9931",
+        "machine": "JET-07",
+        "fabric": "100% CTN knit · 520 kg",
+        "fabricWeightMg": 520000000,
+        "shade": "Teal 4C",
+        "status": "RELEASED",
+        "stationId": "STN-01",
+        "releasedAt": "2026-11-05T06:12:00.000Z",
+        "note": "Same Teal 4C recipe as B-24187 (approved bolt plan).",
+        "recipe": [
+          {
+            "seq": 1,
+            "dyestuffCode": "DYE-1180",
+            "name": "Remazol Brill. Blue RSPL",
+            "colour": "#1f4fa8",
+            "targetMg": 1240000,
+            "toleranceMg": 6000,
+            "uom": "g",
+            "lotNo": "2026-0341"
+          },
+          {
+            "seq": 2,
+            "dyestuffCode": "DYE-2204",
+            "name": "Remazol Red RB",
+            "colour": "#b8253a",
+            "targetMg": 386000,
+            "toleranceMg": 2000,
+            "uom": "g",
+            "lotNo": "2026-0298"
+          },
+          {
+            "seq": 3,
+            "dyestuffCode": "DYE-4471",
+            "name": "Remazol Yellow RGB",
+            "colour": "#d9a520",
+            "targetMg": 94000,
+            "toleranceMg": 500,
+            "uom": "g",
+            "lotNo": "2026-0387"
+          },
+          {
+            "seq": 4,
+            "dyestuffCode": "AUX-0101",
+            "name": "Sodium Sulphate",
+            "colour": "#c9d2dc",
+            "targetMg": 24000000,
+            "toleranceMg": 120000,
+            "uom": "kg",
+            "lotNo": "2026-0112"
+          },
+          {
+            "seq": 5,
+            "dyestuffCode": "AUX-0107",
+            "name": "Soda Ash",
+            "colour": "#e4eaf0",
+            "targetMg": 9600000,
+            "toleranceMg": 48000,
+            "uom": "kg",
+            "lotNo": "2026-0155"
+          }
+        ]
+      },
+      {
+        "batchId": "B-24190",
+        "orderNo": "SO-9944",
+        "machine": "JET-02",
+        "fabric": "CVC fleece · 310 kg",
+        "fabricWeightMg": 310000000,
+        "shade": "Navy 12",
+        "status": "QUEUED",
+        "stationId": "STN-01",
+        "releasedAt": null,
+        "note": "training filler - plausible placeholder recipe; no acceptance test depends on its values",
+        "recipe": [
+          {
+            "seq": 1,
+            "dyestuffCode": "DYE-3310",
+            "name": "Remazol Navy RGB",
+            "colour": "#1b2a4a",
+            "targetMg": 1850000,
+            "toleranceMg": 9000,
+            "uom": "g",
+            "lotNo": "2026-0402"
+          },
+          {
+            "seq": 2,
+            "dyestuffCode": "DYE-3355",
+            "name": "Remazol Black B",
+            "colour": "#202020",
+            "targetMg": 640000,
+            "toleranceMg": 3000,
+            "uom": "g",
+            "lotNo": "2026-0405"
+          },
+          {
+            "seq": 3,
+            "dyestuffCode": "DYE-2204",
+            "name": "Remazol Red RB",
+            "colour": "#b8253a",
+            "targetMg": 120000,
+            "toleranceMg": 600,
+            "uom": "g",
+            "lotNo": "2026-0298"
+          },
+          {
+            "seq": 4,
+            "dyestuffCode": "DYE-4471",
+            "name": "Remazol Yellow RGB",
+            "colour": "#d9a520",
+            "targetMg": 48000,
+            "toleranceMg": 250,
+            "uom": "g",
+            "lotNo": "2026-0387"
+          },
+          {
+            "seq": 5,
+            "dyestuffCode": "AUX-0101",
+            "name": "Sodium Sulphate",
+            "colour": "#c9d2dc",
+            "targetMg": 18500000,
+            "toleranceMg": 92000,
+            "uom": "kg",
+            "lotNo": "2026-0112"
+          },
+          {
+            "seq": 6,
+            "dyestuffCode": "AUX-0107",
+            "name": "Soda Ash",
+            "colour": "#e4eaf0",
+            "targetMg": 6200000,
+            "toleranceMg": 31000,
+            "uom": "kg",
+            "lotNo": "2026-0155"
+          },
+          {
+            "seq": 7,
+            "dyestuffCode": "AUX-0210",
+            "name": "Sequestering Agent",
+            "colour": "#dfe6d8",
+            "targetMg": 620000,
+            "toleranceMg": 3000,
+            "uom": "g",
+            "lotNo": "2026-0177"
+          }
+        ]
+      },
+      {
+        "batchId": "B-24191",
+        "orderNo": "SO-9947",
+        "machine": "WINCH-01",
+        "fabric": "Viscose jersey · 190 kg",
+        "fabricWeightMg": 190000000,
+        "shade": "Rose 08",
+        "status": "QUEUED",
+        "stationId": "STN-01",
+        "releasedAt": null,
+        "note": "training filler - plausible placeholder recipe; no acceptance test depends on its values",
+        "recipe": [
+          {
+            "seq": 1,
+            "dyestuffCode": "DYE-2260",
+            "name": "Remazol Red 3BS",
+            "colour": "#c2185b",
+            "targetMg": 210000,
+            "toleranceMg": 1000,
+            "uom": "g",
+            "lotNo": "2026-0411"
+          },
+          {
+            "seq": 2,
+            "dyestuffCode": "DYE-1180",
+            "name": "Remazol Brill. Blue RSPL",
+            "colour": "#1f4fa8",
+            "targetMg": 12000,
+            "toleranceMg": 100,
+            "uom": "g",
+            "lotNo": "2026-0341"
+          },
+          {
+            "seq": 3,
+            "dyestuffCode": "AUX-0101",
+            "name": "Sodium Sulphate",
+            "colour": "#c9d2dc",
+            "targetMg": 9500000,
+            "toleranceMg": 48000,
+            "uom": "kg",
+            "lotNo": "2026-0112"
+          },
+          {
+            "seq": 4,
+            "dyestuffCode": "AUX-0107",
+            "name": "Soda Ash",
+            "colour": "#e4eaf0",
+            "targetMg": 3800000,
+            "toleranceMg": 19000,
+            "uom": "kg",
+            "lotNo": "2026-0155"
+          }
+        ]
+      }
+    ]
+  }
+}
