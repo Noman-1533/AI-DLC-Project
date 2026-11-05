@@ -5,7 +5,7 @@ intent: 001-assisted-weighing-station
 status: draft
 priority: must
 created: 2026-11-04T12:21:39Z
-assigned_bolt: null
+assigned_bolt: 005-ticket-printing
 implemented: false
 ---
 
@@ -47,10 +47,11 @@ Provides `POST /api/tickets` (dummy), printer status, `/api/_sim/printer/fault`;
 ## Dependencies
 
 ### Requires
-- 005/001
+- Platform foundation. The Dummy Printer, gateway, status and fault accept any ticket payload, so they are built with the dummy layer (WB-16).
+- Printing a *composed* ticket from a completed batch also needs 005/001. That action is wired in the same bolt as 005/001.
 
 ### Enables
-- 004/013 (printer status), 006/006, 006/008
+- 004/013 (printer status), 005/001 (print action), 006/006, 006/008
 
 ## Edge Cases
 

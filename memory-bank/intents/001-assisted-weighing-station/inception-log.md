@@ -22,8 +22,8 @@ status: in-progress
 | UI/UX analysis | ✅ confirmed (Step 8 — user proceeded to Step 9) | ui-analysis.md |
 | System Context | ✅ approved (2026-11-04T12:04:35Z), SC-1 accepted | system-context.md |
 | Units | ✅ approved (Checkpoint 3, 2026-11-04T12:19:48Z), 6 units | units.md, units/{UUU}-{unit}/unit-brief.md |
-| Stories | 🟡 draft — for review (2026-11-04T12:21:39Z), 34 stories | units/{UUU}-{unit}/stories/*.md, memory-bank/story-index.md |
-| Bolt Plan | ⬜ | memory-bank/bolts/ |
+| Stories | ✅ confirmed (Step 11, user proceeded to Step 12), 34 stories | units/{UUU}-{unit}/stories/*.md, memory-bank/story-index.md |
+| Bolt Plan | 🟡 draft — Checkpoint 4 pending (2026-11-04T12:38:32Z), 17 bolts | memory-bank/bolts/{BBB}-{unit}/bolt.md |
 
 ## Summary
 
@@ -33,18 +33,18 @@ status: in-progress
 | Non-Functional Requirements | 18 |
 | Units | 6 |
 | Stories | 34 |
-| Bolts Planned | — |
+| Bolts Planned | 17 (13 Simple, 4 DDD) |
 
 ## Units Breakdown
 
 | Unit | Stories | Bolts | Priority |
 |------|---------|-------|----------|
-| 001-orgatex-integration | 3 | ~2 (Simple) | Must |
-| 002-device-integration | 4 | ~2 (Simple) | Must |
-| 003-batch-recipe-management | 3 | ~1 (Simple) | Must |
-| 004-weighing-session | 13 | ~4 (DDD) | Must |
-| 005-ticket-printing | 3 | ~1 (Simple) | Must |
-| 006-weighing-station-ui | 8 | ~4 (Simple) | Must |
+| 001-orgatex-integration | 3 | 2 Simple (001, 002) | Must |
+| 002-device-integration | 4 | 2 Simple (003, 004) | Must |
+| 003-batch-recipe-management | 3 | 1 Simple (006) | Must |
+| 004-weighing-session | 13 | 4 DDD (007, 010, 012, 014) | Must |
+| 005-ticket-printing | 3 | 2 Simple (005, 015) | Must |
+| 006-weighing-station-ui | 8 | 6 Simple (008, 009, 011, 013, 016, 017) | Must |
 
 ## Decision Log
 
@@ -59,6 +59,7 @@ status: in-progress
 | 2026-11-04T07:03:58Z | Requirements approved at Checkpoint 2 | Human review | Yes |
 | 2026-11-04T12:04:35Z | System Context approved; SC-1: dummy adapters call the dummies over their HTTP training contract (configurable base URL, loopback by default) | Real integration boundary; realistic faults; curl evidence exercises the same contract | Yes |
 | 2026-11-04T12:19:48Z | Units approved at Checkpoint 3: 001 orgatex-integration, 002 device-integration, 003 batch-recipe-management, 004 weighing-session (DDD), 005 ticket-printing, 006 weighing-station-ui; foundation delivered as first Bolt, not a Unit | Capability-oriented; integrations isolated behind gateways; core domain in one consistency boundary | Yes |
+| 2026-11-04T12:38:32Z | Bolt plan proposed: 17 bolts aligned to Workbook Steps 14–30; platform foundation in bolt 001; Dummy Printer (005/002) moved into the dummy layer (WB-16), composed-ticket printing wired in bolt 015; WB-24 overshoot decision hosted in the ADR stage of bolt 012 | Dummy layer first (WB-16–18), then vertical slices per Workbook step; DDD only for the weighing-session core | Pending Checkpoint 4 |
 
 ## Scope Changes
 
@@ -69,18 +70,39 @@ status: in-progress
 ## Ready for Construction
 
 **Checklist**:
-- [ ] All requirements documented
+- [x] All requirements documented
 - [x] System context defined
 - [x] Units decomposed
-- [ ] Stories created for all units
-- [ ] Bolts planned
+- [x] Stories created for all units
+- [x] Bolts planned (awaiting Checkpoint 4 approval)
 - [ ] Human review complete
 
 ## Next Steps
 
-1. Checkpoint 1 — human validation of the Intent
-2. Workbook Step 7 — elaborate Requirements
+1. Checkpoint 4 — human approval of the Bolt Plan (Inception complete)
+2. Workbook Step 13 — list the Bolts with the Construction Agent; first executable bolt: 001-orgatex-integration
 
 ## Dependencies
 
-To be determined after Units are defined.
+Bolt sequence (requires →):
+
+```text
+001-orgatex-integration (foundation + read)
+ ├─► 002-orgatex-integration (write-back, faults) ─────────────┐
+ ├─► 003-device-integration (scales) ─► 004-device-integration │
+ ├─► 005-ticket-printing (Dummy Printer)                       │
+ └─► 006-batch-recipe-management ◄──── 002 ────────────────────┘
+        │
+007-weighing-session [DDD] ◄── 003, 004, 005, 006
+ ├─► 008-ui (shell + queue) ─► 009-ui (weigh readout + sim panel)
+ └─► 010-weighing-session [DDD] (tare, verify, confirm, progression)
+        ├─► 011-ui (actions) ◄── 009
+        └─► 012-weighing-session [DDD] (overshoot, override — WB-24 decision)
+               ├─► 013-ui (overshoot panel, override) ◄── 011
+               └─► 014-weighing-session [DDD] (completion, write-back) ◄── 002
+                      └─► 015-ticket-printing (compose, print, reprint) ◄── 005
+                             └─► 016-ui (Confirm & print) ◄── 013, 014
+                                    └─► 017-ui (Playwright E2E + failures)
+```
+
+Parallelisable after 001: 002 ∥ 003 ∥ 005. No circular dependencies. WB-28 (UI/UX validation) runs after 016 and may raise fix-up work.

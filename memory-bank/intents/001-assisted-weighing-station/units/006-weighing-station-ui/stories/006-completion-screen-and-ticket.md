@@ -5,7 +5,7 @@ intent: 001-assisted-weighing-station
 status: draft
 priority: must
 created: 2026-11-04T12:21:39Z
-assigned_bolt: null
+assigned_bolt: 016-weighing-station-ui
 implemented: false
 ---
 

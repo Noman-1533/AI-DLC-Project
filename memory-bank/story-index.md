@@ -1,13 +1,13 @@
 ---
 mode: single-file
-updated: 2026-11-04T12:21:39Z
+updated: 2026-11-04T12:38:32Z
 ---
 
 # Story Index
 
 ## Intent 001-assisted-weighing-station
 
-**34 stories**: 32 Must, 1 Should, 1 Could. All are `draft` and unassigned to bolts until Step 12.
+**34 stories**: 32 Must, 1 Should, 1 Could. All are confirmed, and each is assigned to a bolt in `memory-bank/bolts/` (see the `assigned_bolt` field in each story).
 
 | Unit | # | Story | Priority | Requirements | Status |
 |---|---|---|---|---|---|
