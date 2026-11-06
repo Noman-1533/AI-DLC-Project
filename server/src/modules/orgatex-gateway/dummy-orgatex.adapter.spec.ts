@@ -91,4 +91,99 @@ describe('DummyOrgatexAdapter (mocked fetch)', () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { batchId: 'B-24187' }));
     expect(await codeOf(adapter.getRecipe('B-24187'))).toBe('ORGATEX_UNAVAILABLE');
   });
+
+  describe('write side (bolt 002)', () => {
+    const consumption = {
+      sessionId: 'SES-1',
+      operator: 'R. Karim',
+      completedAt: '2026-11-05T07:40:00.000Z',
+      lines: [
+        {
+          seq: 1,
+          dyestuffCode: 'DYE-1',
+          lotNo: 'L-1',
+          targetMg: 1000,
+          actualMg: 1001,
+          uom: 'g' as const,
+          scaleId: 'scale-3kg',
+          result: 'IN_TOLERANCE' as const,
+        },
+      ],
+    };
+    const receipt = { postingId: 'p-1', batchId: 'B-1', receivedAt: '2026-11-05T07:40:01.000Z' };
+
+    it('POSTs { status: WEIGHING } to /batches/:id/status', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(200, { batchId: 'B-1', status: 'WEIGHING' }));
+      await expect(adapter.setBatchWeighing('B-1')).resolves.toMatchObject({ status: 'WEIGHING' });
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe(`${BASE}/batches/B-1/status`);
+      expect(init).toMatchObject({ method: 'POST', body: '{"status":"WEIGHING"}' });
+      expect(init?.headers).toMatchObject({ 'content-type': 'application/json' });
+    });
+
+    it('POSTs the consumption with the Idempotency-Key header and returns the receipt', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(200, receipt));
+      await expect(adapter.postConsumption('B-1', 'K-1', consumption)).resolves.toEqual(receipt);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe(`${BASE}/batches/B-1/consumption`);
+      expect(init).toMatchObject({ method: 'POST', body: JSON.stringify(consumption) });
+      expect(init?.headers).toMatchObject({ 'Idempotency-Key': 'K-1' });
+    });
+
+    it.each([
+      [409, 'BATCH_NOT_RELEASED'],
+      [409, 'BATCH_ALREADY_WEIGHED'],
+      [409, 'IDEMPOTENCY_CONFLICT'],
+      [400, 'VALIDATION_FAILED'],
+      [404, 'BATCH_NOT_FOUND'],
+    ])('passes HTTP %i %s through with its message and details', async (status, code) => {
+      fetchMock.mockResolvedValue(
+        jsonResponse(status, { error: { code, message: 'from OrgaTEX', details: { a: 1 } } }),
+      );
+      const error: unknown = await adapter
+        .postConsumption('B-1', 'K-1', consumption)
+        .catch((e: unknown) => e);
+      expect(error).toMatchObject({ code, message: 'from OrgaTEX', details: { a: 1 } });
+    });
+
+    it('fills in a missing message or details on a passed-through error', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(409, { error: { code: 'BATCH_NOT_RELEASED' } }));
+      const error: unknown = await adapter.setBatchWeighing('B-1').catch((e: unknown) => e);
+      expect(error).toMatchObject({
+        code: 'BATCH_NOT_RELEASED',
+        message: 'BATCH_NOT_RELEASED',
+        details: {},
+      });
+    });
+
+    it('treats unknown codes, non-JSON 4xx and a 503 from the dummy as ORGATEX_UNAVAILABLE', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(409, { error: { code: 'SOMETHING_ELSE' } }));
+      expect(await codeOf(adapter.setBatchWeighing('B-1'))).toBe('ORGATEX_UNAVAILABLE');
+      fetchMock.mockResolvedValue(new Response('nope', { status: 400 }));
+      expect(await codeOf(adapter.setBatchWeighing('B-1'))).toBe('ORGATEX_UNAVAILABLE');
+      fetchMock.mockResolvedValue(jsonResponse(400, {}));
+      expect(await codeOf(adapter.setBatchWeighing('B-1'))).toBe('ORGATEX_UNAVAILABLE');
+      fetchMock.mockResolvedValue(
+        jsonResponse(503, { error: { code: 'ORGATEX_UNAVAILABLE', message: 'down' } }),
+      );
+      expect(await codeOf(adapter.postConsumption('B-1', 'K-1', consumption))).toBe(
+        'ORGATEX_UNAVAILABLE',
+      );
+    });
+
+    it('treats a malformed receipt or a non-Error rejection as ORGATEX_UNAVAILABLE', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(200, { ok: true }));
+      expect(await codeOf(adapter.postConsumption('B-1', 'K-1', consumption))).toBe(
+        'ORGATEX_UNAVAILABLE',
+      );
+      fetchMock.mockRejectedValue('socket closed');
+      const error: unknown = await adapter
+        .postConsumption('B-1', 'K-1', consumption)
+        .catch((e: unknown) => e);
+      expect(error).toMatchObject({
+        code: 'ORGATEX_UNAVAILABLE',
+        details: { reason: 'socket closed' },
+      });
+    });
+  });
 });

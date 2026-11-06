@@ -3,7 +3,11 @@ import { Logger } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { config as loadEnv } from 'dotenv';
 import { PrismaClient } from '../src/generated/prisma/client';
-import { loadScenario, readScenario, SCENARIO_FILE } from './seed/load-scenario';
+import {
+  loadScenario,
+  readScenario,
+  SCENARIO_FILE,
+} from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
 
 /** `npm run db:seed` - loads prisma/seed/training-scenario.json into the database. */
 async function main(): Promise<void> {

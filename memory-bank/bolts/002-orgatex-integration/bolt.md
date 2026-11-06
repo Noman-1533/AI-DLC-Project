@@ -3,13 +3,19 @@ id: 002-orgatex-integration
 unit: 001-orgatex-integration
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories: [002-accept-consumption-write-back, 003-simulate-orgatex-outage-and-reset]
 created: 2026-11-04T12:38:32Z
-started: null
+started: 2026-11-05T12:34:25Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-11-05T12:37:00Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-11-06T06:03:12Z
+    artifact: implementation-walkthrough.md
 
 requires_bolts: [001-orgatex-integration]
 enables_bolts: [006-batch-recipe-management, 014-weighing-session]
@@ -47,9 +53,9 @@ Complete the Dummy OrgaTEX contract: WEIGHING status mechanism (settle U-06), `P
 
 ## Stages
 
-- [ ] **1. Plan**: Pending → implementation-plan.md
-- [ ] **2. Implement**: Pending → source code + implementation-walkthrough.md
-- [ ] **3. Test**: Pending → test-walkthrough.md
+- ✅ **1. Plan**: Complete (approved 2026-11-05T12:37:00Z, Checkpoint 5) → implementation-plan.md
+- ✅ **2. Implement**: Complete (approved 2026-11-06T06:03:12Z) → source code + implementation-walkthrough.md
+- ⏳ **3. Test**: In progress → test-walkthrough.md
 
 Human validation checkpoint after the Plan stage and after Test (Workbook Checkpoint 5 pattern).
 

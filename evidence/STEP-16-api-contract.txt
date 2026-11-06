@@ -1,0 +1,98 @@
+WORKBOOK STEP 16 - Dummy integration layer: OrgaTEX contract (bolt 002-orgatex-integration)
+Training contract only - no claim about the real OrgaTEX interface (A-01, A-02).
+Captured 2026-11-06T02:25:22Z against npm run dev on http://localhost:3000
+Consumption body: the 5 B-24187 seed components (codes, lots, targets) with sample actuals.
+
+== 1. Dummy OrgaTEX endpoints documented in Swagger (/api/docs-json) ==
+POST  /api/_sim/reset                          Training only: simulation controls - TRAINING ONLY: reset the training scenario
+GET   /api/batches                             Dummy OrgaTEX (training) - Batch queue for a station
+GET   /api/batches/{batchId}                   Dummy OrgaTEX (training) - Batch header
+GET   /api/batches/{batchId}/recipe            Dummy OrgaTEX (training) - Batch recipe (components in sequence)
+POST  /api/batches/{batchId}/status            Dummy OrgaTEX (training) - Set the batch to WEIGHING (training mechanism, U-06)
+POST  /api/batches/{batchId}/consumption       Dummy OrgaTEX (training) - Post actual consumption (idempotent write-back, FR-17)
+GET   /api/_sim/orgatex/fault                  Training only: simulation controls - TRAINING ONLY: read the OrgaTEX fault switch
+POST  /api/_sim/orgatex/fault                  Training only: simulation controls - TRAINING ONLY: make the Dummy OrgaTEX unavailable or restore it
+GET   /api/_sim/orgatex/postings               Training only: simulation controls - TRAINING ONLY: consumption postings received by the Dummy OrgaTEX
+
+== 2. Start from the seed ==
+
+$ curl -s -X POST http://localhost:3000/api/_sim/reset
+{"reset":["orgatex"]}
+== 3. Status -> WEIGHING (U-06), visible in the queue; QUEUED batch refused ==
+
+$ curl -s -X POST http://localhost:3000/api/batches/B-24187/status -H 'content-type: application/json' -d '{"status":"WEIGHING"}'
+{"batchId":"B-24187","orderNo":"SO-9931","machine":"JET-04","fabric":"100% CTN knit · 480 kg","fabricWeightMg":480000000,"shade":"Teal 4C","status":"WEIGHING","stationId":"STN-01","releasedAt":"2026-11-05T06:12:00.000Z","componentCount":5}
+
+$ curl -s http://localhost:3000/api/batches | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>JSON.parse(d).items.forEach(b=>console.log(b.batchId,b.status)))'
+B-24187 WEIGHING
+B-24188 RELEASED
+B-24190 QUEUED
+B-24191 QUEUED
+
+
+$ curl -s -w ' [HTTP %{http_code}]' -X POST http://localhost:3000/api/batches/B-24190/status -H 'content-type: application/json' -d '{"status":"WEIGHING"}'
+{"error":{"code":"BATCH_NOT_RELEASED","message":"Batch not released","details":{"batchId":"B-24190","status":"QUEUED"}}} [HTTP 409]
+== 4. Consumption write-back (5 lines, Idempotency-Key SES-0001) ==
+
+$ curl -s -w ' [HTTP %{http_code}]' -X POST http://localhost:3000/api/batches/B-24187/consumption -H 'content-type: application/json' -H 'Idempotency-Key: SES-0001' -d '{"sessionId":"SES-0001","operator":"R. Karim","completedAt":"2026-11-05T07:40:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}'
+{"postingId":"919a2cf0-a143-4cd6-8093-e9c6979a0fca","batchId":"B-24187","receivedAt":"2026-11-06T02:25:22.955Z"} [HTTP 200]
+== 5. Replay, same key + same body -> identical receipt ==
+
+$ curl -s -w ' [HTTP %{http_code}]' -X POST http://localhost:3000/api/batches/B-24187/consumption -H 'content-type: application/json' -H 'Idempotency-Key: SES-0001' -d '{"sessionId":"SES-0001","operator":"R. Karim","completedAt":"2026-11-05T07:40:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}'
+{"postingId":"919a2cf0-a143-4cd6-8093-e9c6979a0fca","batchId":"B-24187","receivedAt":"2026-11-06T02:25:22.955Z"} [HTTP 200]
+== 6. Missing key -> 400; same key, different body -> 409; new key on WEIGHED batch -> 409 ==
+
+$ curl -s -w ' [HTTP %{http_code}]' -X POST http://localhost:3000/api/batches/B-24187/consumption -H 'content-type: application/json' -d '{"sessionId":"SES-0001","operator":"R. Karim","completedAt":"2026-11-05T07:40:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}'
+{"error":{"code":"VALIDATION_FAILED","message":"Request validation failed","details":{"fields":[{"field":"Idempotency-Key","constraints":["Idempotency-Key header must be 1-128 visible ASCII characters"]}]}}} [HTTP 400]
+
+$ curl -s -w ' [HTTP %{http_code}]' -X POST http://localhost:3000/api/batches/B-24187/consumption -H 'content-type: application/json' -H 'Idempotency-Key: SES-0001' -d '{"sessionId":"SES-0001","operator":"Someone else","completedAt":"2026-11-05T07:40:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}'
+{"error":{"code":"IDEMPOTENCY_CONFLICT","message":"Idempotency-Key was already used with a different request","details":{"batchId":"B-24187","idempotencyKey":"SES-0001"}}} [HTTP 409]
+
+$ curl -s -w ' [HTTP %{http_code}]' -X POST http://localhost:3000/api/batches/B-24187/consumption -H 'content-type: application/json' -H 'Idempotency-Key: SES-0002' -d '{"sessionId":"SES-0001","operator":"R. Karim","completedAt":"2026-11-05T07:40:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}'
+{"error":{"code":"BATCH_ALREADY_WEIGHED","message":"Batch B-24187 is already weighed","details":{"batchId":"B-24187","status":"WEIGHED"}}} [HTTP 409]
+== 7. Batch is WEIGHED; training read shows exactly one posting (WB-26) ==
+
+$ curl -s http://localhost:3000/api/batches/B-24187
+{"batchId":"B-24187","orderNo":"SO-9931","machine":"JET-04","fabric":"100% CTN knit · 480 kg","fabricWeightMg":480000000,"shade":"Teal 4C","status":"WEIGHED","stationId":"STN-01","releasedAt":"2026-11-05T06:12:00.000Z","componentCount":5}
+
+$ curl -s 'http://localhost:3000/api/_sim/orgatex/postings?batchId=B-24187'
+{"items":[{"postingId":"919a2cf0-a143-4cd6-8093-e9c6979a0fca","batchId":"B-24187","idempotencyKey":"SES-0001","sessionId":"SES-0001","operator":"R. Karim","completedAt":"2026-11-05T07:40:00.000Z","receivedAt":"2026-11-06T02:25:22.955Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}]}
+== 8. OrgaTEX fault on -> 503 on every endpoint; off -> data intact ==
+
+$ curl -s -X POST http://localhost:3000/api/_sim/orgatex/fault -H 'content-type: application/json' -d '{"unavailable":true}'
+{"unavailable":true}
+
+$ curl -s -w ' [HTTP %{http_code}]' http://localhost:3000/api/batches
+{"error":{"code":"ORGATEX_UNAVAILABLE","message":"OrgaTEX is unavailable","details":{"reason":"training fault"}}} [HTTP 503]
+
+$ curl -s -w ' [HTTP %{http_code}]' http://localhost:3000/api/batches/B-24187
+{"error":{"code":"ORGATEX_UNAVAILABLE","message":"OrgaTEX is unavailable","details":{"reason":"training fault"}}} [HTTP 503]
+
+$ curl -s -w ' [HTTP %{http_code}]' http://localhost:3000/api/batches/B-24187/recipe
+{"error":{"code":"ORGATEX_UNAVAILABLE","message":"OrgaTEX is unavailable","details":{"reason":"training fault"}}} [HTTP 503]
+
+$ curl -s -w ' [HTTP %{http_code}]' -X POST http://localhost:3000/api/batches/B-24188/status -H 'content-type: application/json' -d '{"status":"WEIGHING"}'
+{"error":{"code":"ORGATEX_UNAVAILABLE","message":"OrgaTEX is unavailable","details":{"reason":"training fault"}}} [HTTP 503]
+
+$ curl -s -w ' [HTTP %{http_code}]' -X POST http://localhost:3000/api/batches/B-24188/consumption -H 'content-type: application/json' -H 'Idempotency-Key: SES-0003' -d '{"sessionId":"SES-0001","operator":"R. Karim","completedAt":"2026-11-05T07:40:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}'
+{"error":{"code":"ORGATEX_UNAVAILABLE","message":"OrgaTEX is unavailable","details":{"reason":"training fault"}}} [HTTP 503]
+
+$ curl -s -X POST http://localhost:3000/api/_sim/orgatex/fault -H 'content-type: application/json' -d '{"unavailable":false}'
+{"unavailable":false}
+
+$ curl -s -w ' [HTTP %{http_code}]' http://localhost:3000/api/batches/B-24187
+{"batchId":"B-24187","orderNo":"SO-9931","machine":"JET-04","fabric":"100% CTN knit · 480 kg","fabricWeightMg":480000000,"shade":"Teal 4C","status":"WEIGHED","stationId":"STN-01","releasedAt":"2026-11-05T06:12:00.000Z","componentCount":5} [HTTP 200]
+== 9. Training reset -> seed restored, no postings ==
+
+$ curl -s -X POST http://localhost:3000/api/_sim/reset
+{"reset":["orgatex"]}
+
+$ curl -s http://localhost:3000/api/batches | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>JSON.parse(d).items.forEach(b=>console.log(b.batchId,b.status)))'
+B-24187 RELEASED
+B-24188 RELEASED
+B-24190 QUEUED
+B-24191 QUEUED
+
+
+$ curl -s http://localhost:3000/api/_sim/orgatex/postings
+{"items":[]}

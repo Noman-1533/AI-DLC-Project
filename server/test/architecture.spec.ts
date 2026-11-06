@@ -27,7 +27,9 @@ describe('architecture boundaries', () => {
 
   it('only modules/dummy-orgatex/infrastructure touches the orgatex Prisma models', () => {
     const offenders = files
-      .filter((f) => /\.orgatex(Batch|RecipeComponent)\b/.test(f.code))
+      .filter((f) =>
+        /\.orgatex(Batch|RecipeComponent|ConsumptionPosting|ConsumptionLine)\b/.test(f.code),
+      )
       .map((f) => f.path)
       .filter((p) => !p.startsWith('modules/dummy-orgatex/infrastructure/'));
     expect(offenders).toEqual([]);
@@ -46,6 +48,23 @@ describe('architecture boundaries', () => {
       .filter((f) => f.path.startsWith('modules/orgatex-gateway/'))
       .filter((f) => /prisma/i.test(f.code))
       .map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
+  it('production-path code never calls the training-only /api/_sim controls (DB-6)', () => {
+    const training = ['modules/dummy-orgatex/', 'modules/training-sim/'];
+    const offenders = files
+      .filter((f) => !training.some((prefix) => f.path.startsWith(prefix)))
+      .filter((f) => /_sim\b/.test(f.code))
+      .map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
+  it('the training reset registry is only fed by dummy modules', () => {
+    const offenders = files
+      .filter((f) => /training-sim\/training-reset\.registry/.test(f.code))
+      .map((f) => f.path)
+      .filter((p) => !p.startsWith('modules/dummy-') && !p.startsWith('modules/training-sim/'));
     expect(offenders).toEqual([]);
   });
 });

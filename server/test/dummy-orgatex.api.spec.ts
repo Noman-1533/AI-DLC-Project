@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { readScenario } from '../prisma/seed/load-scenario';
+import { readScenario } from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
 import { createTestApp } from './test-app';
 import { seedTestDatabase } from './test-db';
 

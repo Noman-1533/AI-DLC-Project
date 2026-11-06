@@ -36,6 +36,34 @@ export interface OrgatexRecipe {
   items: OrgatexRecipeComponent[];
 }
 
+/** One consumed component in the write-back (FR-17). Quantities are integer milligrams. */
+export interface OrgatexConsumptionLine {
+  seq: number;
+  dyestuffCode: string;
+  lotNo: string;
+  targetMg: number;
+  actualMg: number;
+  uom: 'g' | 'kg';
+  scaleId: string;
+  result: 'IN_TOLERANCE' | 'OVERRIDDEN';
+}
+
+export interface OrgatexConsumption {
+  sessionId: string;
+  operator: string;
+  /** ISO 8601 UTC */
+  completedAt: string;
+  lines: OrgatexConsumptionLine[];
+}
+
+/** OrgaTEX's acknowledgement; identical on every replay of the same Idempotency-Key. */
+export interface OrgatexConsumptionReceipt {
+  postingId: string;
+  batchId: string;
+  /** ISO 8601 UTC - shown as "CONFIRMED hh:mm:ss" (FR-17 AC4). */
+  receivedAt: string;
+}
+
 export interface OrgatexGateway {
   /** Batch queue for a station. Throws DomainError ORGATEX_UNAVAILABLE. */
   listBatches(stationId: string): Promise<OrgatexBatch[]>;
@@ -43,6 +71,22 @@ export interface OrgatexGateway {
   getBatch(batchId: string): Promise<OrgatexBatch>;
   /** Throws DomainError BATCH_NOT_FOUND or ORGATEX_UNAVAILABLE. */
   getRecipe(batchId: string): Promise<OrgatexRecipe>;
+  /**
+   * Batch → WEIGHING on selection (U-06); a no-op if it is already WEIGHING.
+   * Throws DomainError BATCH_NOT_FOUND, BATCH_NOT_RELEASED, BATCH_ALREADY_WEIGHED or
+   * ORGATEX_UNAVAILABLE.
+   */
+  setBatchWeighing(batchId: string): Promise<OrgatexBatch>;
+  /**
+   * Idempotent consumption write-back: retrying with the same key never double-posts (NFR-5).
+   * Throws DomainError BATCH_NOT_FOUND, BATCH_NOT_RELEASED, BATCH_ALREADY_WEIGHED,
+   * IDEMPOTENCY_CONFLICT, VALIDATION_FAILED or ORGATEX_UNAVAILABLE.
+   */
+  postConsumption(
+    batchId: string,
+    idempotencyKey: string,
+    consumption: OrgatexConsumption,
+  ): Promise<OrgatexConsumptionReceipt>;
 }
 
 export const ORGATEX_GATEWAY = Symbol('ORGATEX_GATEWAY');

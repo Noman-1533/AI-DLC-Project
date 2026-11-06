@@ -6,6 +6,7 @@ import { AppConfigModule } from './shared/config/config.module';
 import { PrismaModule } from './shared/prisma/prisma.module';
 import { DummyOrgatexModule } from './modules/dummy-orgatex/dummy-orgatex.module';
 import { OrgatexGatewayModule } from './modules/orgatex-gateway/orgatex-gateway.module';
+import { TrainingSimModule } from './modules/training-sim/training-sim.module';
 
 /** Built UI (`npm run build`), served by NestJS next to /api. Absent in dev (Vite serves it). */
 export const CLIENT_DIST = join(__dirname, '..', '..', 'client', 'dist');
@@ -19,7 +20,8 @@ function clientStaticModule(): DynamicModule[] {
   imports: [
     AppConfigModule,
     PrismaModule,
-    // Training substitutes for external systems (dummy layer).
+    // Training substitutes for external systems (dummy layer) and the training-only controls.
+    TrainingSimModule,
     DummyOrgatexModule,
     // WeighingMS gateways (ports + adapter bindings).
     OrgatexGatewayModule,

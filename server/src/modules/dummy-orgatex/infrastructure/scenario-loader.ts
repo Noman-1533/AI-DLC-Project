@@ -1,9 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PrismaClient } from '../../src/generated/prisma/client';
+import type { PrismaClient } from '../../../generated/prisma/client';
 
-/** Path of THE single training-scenario source (DB-2). */
-export const SCENARIO_FILE = join(__dirname, 'training-scenario.json');
+/**
+ * Path of THE single training-scenario source (DB-2): server/prisma/seed/training-scenario.json.
+ * Resolves the same from src/ (tests, seed CLI) and from dist/ (built server).
+ */
+export const SCENARIO_FILE = join(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  'prisma',
+  'seed',
+  'training-scenario.json',
+);
 
 type BatchStatus = 'QUEUED' | 'RELEASED' | 'WEIGHING' | 'WEIGHED' | 'CANCELLED';
 
@@ -66,8 +78,9 @@ function assertIntMg(value: number, label: string): void {
 }
 
 /**
- * Idempotent load of the Dummy OrgaTEX data: clears the `orgatex` tables, then inserts the
- * scenario in one transaction. Queue order is the order of the batches in the file.
+ * Idempotent load of the Dummy OrgaTEX data: clears every `orgatex` table (including received
+ * consumption postings), then inserts the scenario in one transaction. Used by `db:seed`, the
+ * test helper and the training reset. Queue order is the order of the batches in the file.
  */
 export async function loadScenario(
   prisma: PrismaClient,
@@ -75,6 +88,8 @@ export async function loadScenario(
 ): Promise<void> {
   const batches = scenario.orgatex.batches;
   await prisma.$transaction([
+    prisma.orgatexConsumptionLine.deleteMany(),
+    prisma.orgatexConsumptionPosting.deleteMany(),
     prisma.orgatexRecipeComponent.deleteMany(),
     prisma.orgatexBatch.deleteMany(),
     prisma.orgatexBatch.createMany({

@@ -1,4 +1,8 @@
-import { assertValidScenario, readScenario, TrainingScenario } from '../prisma/seed/load-scenario';
+import {
+  assertValidScenario,
+  readScenario,
+  TrainingScenario,
+} from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
 
 describe('training-scenario.json (DB-2 single source)', () => {
   const scenario = readScenario();

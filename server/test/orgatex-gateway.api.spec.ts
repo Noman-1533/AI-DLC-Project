@@ -66,4 +66,84 @@ describe('ORGATEX_GATEWAY over the real HTTP training contract (AC6, SC-1)', () 
     expect((error as DomainError).code).toBe('ORGATEX_UNAVAILABLE');
     expect((error as DomainError).httpStatus).toBe(503);
   });
+
+  describe('write side through the gateway (bolt 002)', () => {
+    const consumption = {
+      sessionId: 'SES-0001',
+      operator: 'R. Karim',
+      completedAt: '2026-11-05T07:40:00.000Z',
+      lines: [
+        {
+          seq: 1,
+          dyestuffCode: 'DYE-1180',
+          lotNo: '2026-0341',
+          targetMg: 1240000,
+          actualMg: 1240500,
+          uom: 'g' as const,
+          scaleId: 'scale-3kg',
+          result: 'IN_TOLERANCE' as const,
+        },
+      ],
+    };
+    const setFault = async (unavailable: boolean) => {
+      const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
+      const res = await fetch(`http://127.0.0.1:${port}/api/_sim/orgatex/fault`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ unavailable }),
+      });
+      expect(res.status).toBe(200);
+    };
+
+    beforeEach(async () => {
+      await seedTestDatabase();
+      await setFault(false);
+    });
+    afterAll(async () => {
+      await setFault(false);
+    });
+
+    it('sets B-24187 to WEIGHING (story 002 AC1)', async () => {
+      await expect(gateway.setBatchWeighing('B-24187')).resolves.toMatchObject({
+        status: 'WEIGHING',
+      });
+      const queue = await gateway.listBatches('STN-01');
+      expect(queue[0]).toMatchObject({ batchId: 'B-24187', status: 'WEIGHING' });
+    });
+
+    it('posts consumption; a retry with the same key returns the same receipt', async () => {
+      const first = await gateway.postConsumption('B-24187', 'SES-0001', consumption);
+      const retry = await gateway.postConsumption('B-24187', 'SES-0001', consumption);
+      expect(retry).toEqual(first);
+      await expect(gateway.getBatch('B-24187')).resolves.toMatchObject({ status: 'WEIGHED' });
+    });
+
+    it('passes the dummy business codes through', async () => {
+      await expect(gateway.setBatchWeighing('B-24190')).rejects.toMatchObject({
+        code: 'BATCH_NOT_RELEASED',
+      });
+      await gateway.postConsumption('B-24187', 'SES-0001', consumption);
+      await expect(
+        gateway.postConsumption('B-24187', 'SES-0001', { ...consumption, operator: 'X' }),
+      ).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
+      await expect(gateway.setBatchWeighing('B-24187')).rejects.toMatchObject({
+        code: 'BATCH_ALREADY_WEIGHED',
+      });
+    });
+
+    it('raises ORGATEX_UNAVAILABLE while the training fault is on (story 003 AC1)', async () => {
+      await setFault(true);
+      for (const call of [
+        () => gateway.listBatches('STN-01'),
+        () => gateway.getBatch('B-24187'),
+        () => gateway.getRecipe('B-24187'),
+        () => gateway.setBatchWeighing('B-24187'),
+        () => gateway.postConsumption('B-24187', 'SES-0001', consumption),
+      ]) {
+        await expect(call()).rejects.toMatchObject({ code: 'ORGATEX_UNAVAILABLE' });
+      }
+      await setFault(false);
+      await expect(gateway.getBatch('B-24187')).resolves.toMatchObject({ status: 'RELEASED' });
+    });
+  });
 });

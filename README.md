@@ -44,9 +44,22 @@ npm run check   # Prettier check, ESLint (type-aware), TypeScript, Jest (server)
 |---|---|
 | `server/src/modules/dummy-orgatex` | **Training substitute** for OrgaTEX. The only owner of the `orgatex` schema. |
 | `server/src/modules/orgatex-gateway` | `ORGATEX_GATEWAY` port + `DummyOrgatexAdapter` (HTTP, SC-1) |
+| `server/src/modules/training-sim` | **Training only:** `POST /api/_sim/reset`, which every dummy joins |
 | `server/src/shared` | Errors (`DomainError`, global filter), config, Prisma |
 | `server/prisma/seed/training-scenario.json` | **The single scenario source** (integer milligrams) |
 | `client/` | React 18 + Vite (station UI from bolt 008) |
+
+## Training-only controls (`/api/_sim`)
+
+These drive the dummies for demos and failure tests. They do not exist in the real systems, and
+production-path WeighingMS code never calls them (an architecture test enforces this).
+
+| Endpoint | Effect |
+|---|---|
+| `POST /api/_sim/reset` | Restores the training scenario (seed reloaded, postings deleted, faults cleared) |
+| `POST /api/_sim/orgatex/fault` `{"unavailable": true}` | Every `/api/batches…` endpoint answers `503 ORGATEX_UNAVAILABLE`; `false` restores it |
+| `GET /api/_sim/orgatex/fault` | Current OrgaTEX fault state |
+| `GET /api/_sim/orgatex/postings?batchId=…` | Consumption postings the Dummy OrgaTEX received |
 
 ## Notes
 
