@@ -133,7 +133,7 @@ describe('Dummy OrgaTEX training controls (story 003-simulate-orgatex-outage-and
 
       const res = await http.post('/api/_sim/reset').expect(200);
 
-      expect(res.body).toEqual({ reset: ['orgatex', 'scales'] });
+      expect(res.body).toEqual({ reset: ['orgatex', 'scales', 'scanner'] });
       expect((await http.get('/api/_sim/orgatex/fault').expect(200)).body.unavailable).toBe(false);
       const queue = await http.get('/api/batches').expect(200);
       expect(queue.body.items.map((b: { status: string }) => b.status)).toEqual([

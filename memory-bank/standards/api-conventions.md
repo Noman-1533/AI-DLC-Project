@@ -44,7 +44,7 @@ Lightweight REST/JSON conventions for every WeighingMS HTTP API — both the tra
 | 404 | `*_NOT_FOUND` — unknown batch, scale, etc. |
 | 409 | State conflict — `BATCH_NOT_RELEASED`, `BATCH_INCOMPLETE`, already completed |
 | 422 | Domain rule violation — `OUT_OF_TOLERANCE` |
-| 503 | Device / integration unavailable — `SCALE_UNAVAILABLE`, `ORGATEX_UNAVAILABLE`, `PRINTER_UNAVAILABLE` |
+| 503 | Device / integration unavailable — `SCALE_UNAVAILABLE`, `SCANNER_UNAVAILABLE`, `ORGATEX_UNAVAILABLE`, `PRINTER_UNAVAILABLE` |
 | 500 | Unexpected error only |
 
 ## Error Response Format

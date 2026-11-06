@@ -1,5 +1,35 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsInt, IsOptional, Min } from 'class-validator';
+
+/** TRAINING ONLY: scale fault switches (DB-6). Send one or both; an omitted switch is unchanged. */
+export class ScaleFaultDto {
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Offline: weight and tare answer 503 SCALE_UNAVAILABLE; status reports offline',
+  })
+  @IsOptional()
+  @IsBoolean()
+  offline?: boolean;
+
+  @ApiPropertyOptional({
+    example: false,
+    description: 'Stale: the reading and its timestamp stop updating (a stopped indicator)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  stale?: boolean;
+}
+
+export class ScaleFaultStateDto {
+  @ApiProperty({ example: 'scale-3kg' })
+  scaleId: string;
+
+  @ApiProperty({ example: true })
+  offline: boolean;
+
+  @ApiProperty({ example: false })
+  stale: boolean;
+}
 
 /** All simulation values are NET integer milligrams, i.e. relative to the current tare. */
 export class DispenseDto {

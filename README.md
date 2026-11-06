@@ -44,8 +44,9 @@ npm run check   # Prettier check, ESLint (type-aware), TypeScript, Jest (server)
 |---|---|
 | `server/src/modules/dummy-orgatex` | **Training substitute** for OrgaTEX. The only owner of the `orgatex` schema. |
 | `server/src/modules/orgatex-gateway` | `ORGATEX_GATEWAY` port + `DummyOrgatexAdapter` (HTTP, SC-1) |
-| `server/src/modules/dummy-devices` | **Training substitute** for the station devices: the two dummy scales (scanner and printer join in bolts 004–005) |
-| `server/src/modules/scale-gateway` | `SCALE_GATEWAY` port + `DummyScaleAdapter` (HTTP, SC-1) |
+| `server/src/modules/dummy-devices` | **Training substitute** for the station devices: the two dummy scales and the scanner (the printer joins in bolt 005) |
+| `server/src/modules/scale-gateway` | `SCALE_GATEWAY` port + `DummyScaleAdapter` (HTTP, SC-1); a reading older than 2 s counts as offline |
+| `server/src/modules/scanner-gateway` | `SCANNER_GATEWAY` port + `DummyScannerAdapter` (scanner status over HTTP, SC-1) |
 | `server/src/modules/training-sim` | **Training only:** `POST /api/_sim/reset`, which every dummy joins |
 | `server/src/shared` | Errors (`DomainError`, global filter), config, Prisma, the injectable clock, the scenario reader |
 | `server/prisma/seed/training-scenario.json` | **The single scenario source** (integer milligrams) |
@@ -58,7 +59,7 @@ production-path WeighingMS code never calls them (an architecture test enforces 
 
 | Endpoint | Effect |
 |---|---|
-| `POST /api/_sim/reset` | Restores the training scenario (seed reloaded, postings deleted, faults cleared, every scale back to 0 g with no tare) |
+| `POST /api/_sim/reset` | Restores the training scenario (seed reloaded, postings deleted, every fault cleared, every scale back to 0 g with no tare, scan log emptied) |
 | `POST /api/_sim/orgatex/fault` `{"unavailable": true}` | Every `/api/batches…` endpoint answers `503 ORGATEX_UNAVAILABLE`; `false` restores it |
 | `GET /api/_sim/orgatex/fault` | Current OrgaTEX fault state |
 | `GET /api/_sim/orgatex/postings?batchId=…` | Consumption postings the Dummy OrgaTEX received |
@@ -66,6 +67,13 @@ production-path WeighingMS code never calls them (an architecture test enforces 
 | `POST /api/_sim/scales/{scaleId}/overshoot` `{"targetMg": 94000, "toleranceMg": 500}` | Pours past the upper limit; settles at target + 4.8 × tolerance (96.4 g here) |
 | `POST /api/_sim/scales/{scaleId}/set-weight` `{"weightMg": 93500}` | Shows exactly this net weight at once, stable (boundary tests) |
 | `POST /api/_sim/scales/{scaleId}/remove` `{"weightMg": 2000}` | Takes material off; the weight eases down |
+| `POST /api/_sim/scales/{scaleId}/fault` `{"offline": true}` | That scale's weight and tare answer `503 SCALE_UNAVAILABLE`; its status reports offline |
+| `POST /api/_sim/scales/{scaleId}/fault` `{"stale": true}` | The reading and its timestamp stop updating; after 2 s the scale gateway treats the scale as offline |
+| `GET /api/_sim/scales/{scaleId}/fault` | Current scale fault switches (send `false` to restore; the simulated weight is kept) |
+| `POST /api/_sim/scanner/scan` `{"code": "B-24187"}` | Records a scan and returns the keyboard-wedge keystrokes (code + Enter); `503 SCANNER_UNAVAILABLE` while offline |
+| `GET /api/_sim/scanner/scans` | Scans injected since the last reset |
+| `POST /api/_sim/scanner/fault` `{"offline": true}` | Scanner status reports offline and scans are refused; `false` restores it |
+| `GET /api/_sim/scanner/fault` | Current scanner fault state |
 
 The dummy scales are `scale-3kg` (precision, 100 mg steps) and `scale-32kg` (floor, 1 g steps). All weights are
 net integer milligrams; WeighingMS reads them through `GET /api/scales/{scaleId}/weight` and tares through

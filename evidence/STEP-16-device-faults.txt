@@ -1,0 +1,93 @@
+WORKBOOK STEP 16 - Dummy integration layer: scale faults and Dummy Scanner (bolt 004-device-integration)
+Training contracts only - no claim about the real scale indicators or scanner (A-05, A-10).
+Captured 2026-11-06T12:08:25Z against npm run dev on http://localhost:3000
+
+== 1. Endpoints added in this bolt (Swagger /api/docs-json) ==
+GET   /api/_sim/scales/{scaleId}/fault     Training only: simulation controls - TRAINING ONLY: read the scale fault switches
+POST  /api/_sim/scales/{scaleId}/fault     Training only: simulation controls - TRAINING ONLY: make the scale offline or stale, or restore it
+GET   /api/scanner/status                  Dummy Scanner (training) - Scanner status (online, last scan)
+POST  /api/_sim/scanner/scan               Training only: simulation controls - TRAINING ONLY: scan a code
+GET   /api/_sim/scanner/scans              Training only: simulation controls - TRAINING ONLY: scans injected since the last reset
+GET   /api/_sim/scanner/fault              Training only: simulation controls - TRAINING ONLY: read the scanner fault switch
+POST  /api/_sim/scanner/fault              Training only: simulation controls - TRAINING ONLY: make the scanner offline, or restore it
+
+== 2. Scale offline (story 003 AC1, AC4) ==
+POST /api/_sim/reset
+  -> 200 {"reset":["orgatex","scales","scanner"]}
+POST /api/_sim/scales/scale-3kg/set-weight {"weightMg":94000}
+  -> 200 {"scaleId":"scale-3kg","weightMg":94000,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T12:08:25.697Z"}
+POST /api/_sim/scales/scale-3kg/fault {"offline":true}
+  -> 200 {"scaleId":"scale-3kg","offline":true,"stale":false}
+GET /api/scales/scale-3kg/status
+  -> 200 {"scaleId":"scale-3kg","online":false,"isStable":false}
+GET /api/scales/scale-3kg/weight
+  -> 503 {"error":{"code":"SCALE_UNAVAILABLE","message":"Scale scale-3kg is unavailable","details":{"scaleId":"scale-3kg","reason":"offline"}}}
+POST /api/scales/scale-3kg/tare
+  -> 503 {"error":{"code":"SCALE_UNAVAILABLE","message":"Scale scale-3kg is unavailable","details":{"scaleId":"scale-3kg","reason":"offline"}}}
+  scale-32kg is unaffected:
+GET /api/scales/scale-32kg/status
+  -> 200 {"scaleId":"scale-32kg","online":true,"isStable":true}
+GET /api/scales/scale-32kg/weight
+  -> 200 {"scaleId":"scale-32kg","weightMg":0,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T12:08:25.714Z"}
+
+== 3. Recovery with the simulated weight intact (AC5); a dispense runs on during the fault ==
+POST /api/_sim/scales/scale-3kg/dispense {"landingMg":96400}
+  -> 200 {"scaleId":"scale-3kg","weightMg":94000,"isStable":false,"isOverCapacity":false,"timestamp":"2026-11-06T12:08:25.717Z"}
+POST /api/_sim/scales/scale-3kg/fault {"offline":false}
+  -> 200 {"scaleId":"scale-3kg","offline":false,"stale":false}
+GET /api/scales/scale-3kg/status
+  -> 200 {"scaleId":"scale-3kg","online":true,"isStable":true}
+GET /api/scales/scale-3kg/weight
+  -> 200 {"scaleId":"scale-3kg","weightMg":96400,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T12:08:28.737Z"}
+
+== 4. Stale readings (AC3): reading and timestamp stop updating ==
+POST /api/_sim/scales/scale-3kg/fault {"stale":true}
+  -> 200 {"scaleId":"scale-3kg","offline":false,"stale":true}
+GET /api/scales/scale-3kg/weight
+  -> 200 {"scaleId":"scale-3kg","weightMg":96400,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T12:08:28.741Z"}
+  waiting 2.1 s ...
+GET /api/scales/scale-3kg/weight
+  -> 200 {"scaleId":"scale-3kg","weightMg":96400,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T12:08:28.741Z"}
+  same timestamp: true; reading age now 2117 ms > 2000 ms,
+  so SCALE_GATEWAY reports SCALE_UNAVAILABLE "stale reading" and status offline
+  (adapter rule, proved with a fake clock in dummy-scale.adapter.spec.ts and scale-gateway.api.spec.ts).
+POST /api/_sim/scales/scale-3kg/fault {"stale":false}
+  -> 200 {"scaleId":"scale-3kg","offline":false,"stale":false}
+GET /api/_sim/scales/scale-3kg/fault
+  -> 200 {"scaleId":"scale-3kg","offline":false,"stale":false}
+
+== 5. Dummy Scanner (story 004) ==
+GET /api/scanner/status
+  -> 200 {"online":true,"lastScan":null}
+POST /api/_sim/scanner/scan {"code":"B-24187"}
+  -> 201 {"code":"B-24187","scannedAt":"2026-11-06T12:08:30.871Z","delivery":"keyboard-wedge","keystrokes":"B-24187\n"}
+POST /api/_sim/scanner/scan {"code":"DYE-4471"}
+  -> 201 {"code":"DYE-4471","scannedAt":"2026-11-06T12:08:30.874Z","delivery":"keyboard-wedge","keystrokes":"DYE-4471\n"}
+GET /api/scanner/status
+  -> 200 {"online":true,"lastScan":{"code":"DYE-4471","scannedAt":"2026-11-06T12:08:30.874Z"}}
+GET /api/_sim/scanner/scans
+  -> 200 {"items":[{"code":"B-24187","scannedAt":"2026-11-06T12:08:30.871Z"},{"code":"DYE-4471","scannedAt":"2026-11-06T12:08:30.874Z"}]}
+  empty code (edge case):
+POST /api/_sim/scanner/scan {"code":""}
+  -> 400 {"error":{"code":"VALIDATION_FAILED","message":"Request validation failed","details":{"fields":[{"field":"code","constraints":["code must be 1-64 characters with no spaces or control characters"]}]}}}
+  scanner fault:
+POST /api/_sim/scanner/fault {"offline":true}
+  -> 200 {"offline":true}
+GET /api/scanner/status
+  -> 200 {"online":false,"lastScan":{"code":"DYE-4471","scannedAt":"2026-11-06T12:08:30.874Z"}}
+POST /api/_sim/scanner/scan {"code":"B-24187"}
+  -> 503 {"error":{"code":"SCANNER_UNAVAILABLE","message":"Scanner is unavailable","details":{"reason":"offline"}}}
+POST /api/_sim/scanner/fault {"offline":false}
+  -> 200 {"offline":false}
+GET /api/scanner/status
+  -> 200 {"online":true,"lastScan":{"code":"DYE-4471","scannedAt":"2026-11-06T12:08:30.874Z"}}
+
+== 6. Training reset clears faults and scans ==
+POST /api/_sim/scales/scale-32kg/fault {"offline":true}
+  -> 200 {"scaleId":"scale-32kg","offline":true,"stale":false}
+POST /api/_sim/reset
+  -> 200 {"reset":["orgatex","scales","scanner"]}
+GET /api/_sim/scales/scale-32kg/fault
+  -> 200 {"scaleId":"scale-32kg","offline":false,"stale":false}
+GET /api/scanner/status
+  -> 200 {"online":true,"lastScan":null}

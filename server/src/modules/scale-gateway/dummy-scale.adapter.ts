@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CLOCK, type Clock } from '../../shared/clock/clock';
 import { DomainError } from '../../shared/errors/domain-error';
 import { Scale, ScaleGateway, ScaleStatus, WeightReading } from './scale.gateway';
 
@@ -11,11 +12,18 @@ export interface DummyScaleAdapterOptions {
 
 export const DUMMY_SCALE_ADAPTER_OPTIONS = Symbol('DUMMY_SCALE_ADAPTER_OPTIONS');
 
+/** IR-13 / D-13: a reading older than this is treated as a scale that has stopped reporting. */
+export const STALE_AFTER_MS = 2000;
+
 /**
  * Talks to the Dummy Scale over its HTTP training contract (SC-1) - never to its module.
  * Error mapping: 404 on a scale path → SCALE_NOT_FOUND; network error, timeout, 5xx or any other
  * unexpected response → SCALE_UNAVAILABLE (503), logged with method, URL and reason.
- * Offline/stale detection within 2 s is added in bolt 004.
+ *
+ * Offline detection (story 003) is judged here, as a real indicator adapter would: a reading whose
+ * timestamp is more than STALE_AFTER_MS old is SCALE_UNAVAILABLE, and a scale that reports online
+ * but serves stale readings is reported offline. No state is kept between calls, so every poll
+ * reflects the current state (a flapping scale is shown as it changes).
  */
 @Injectable()
 export class DummyScaleAdapter implements ScaleGateway {
@@ -23,6 +31,7 @@ export class DummyScaleAdapter implements ScaleGateway {
 
   constructor(
     @Inject(DUMMY_SCALE_ADAPTER_OPTIONS) private readonly options: DummyScaleAdapterOptions,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async listScales(): Promise<Scale[]> {
@@ -37,7 +46,16 @@ export class DummyScaleAdapter implements ScaleGateway {
     if (typeof body?.online !== 'boolean' || typeof body.isStable !== 'boolean') {
       throw this.unavailable('GET', path, 'malformed response');
     }
-    return body as ScaleStatus;
+    if (!body.online) return body as ScaleStatus;
+    try {
+      await this.readWeight(scaleId); // online is only true while readings are fresh
+      return body as ScaleStatus;
+    } catch (error) {
+      if (error instanceof DomainError && error.code === 'SCALE_UNAVAILABLE') {
+        return { scaleId, online: false, isStable: false };
+      }
+      throw error;
+    }
   }
 
   readWeight(scaleId: string): Promise<WeightReading> {
@@ -50,9 +68,16 @@ export class DummyScaleAdapter implements ScaleGateway {
 
   private async reading(method: string, path: string, scaleId: string): Promise<WeightReading> {
     const body = await this.call<Partial<WeightReading> | null>(method, path, scaleId);
-    if (!Number.isInteger(body?.weightMg) || typeof body?.isStable !== 'boolean') {
+    const takenAt = Date.parse(String(body?.timestamp));
+    if (
+      !Number.isInteger(body?.weightMg) ||
+      typeof body?.isStable !== 'boolean' ||
+      Number.isNaN(takenAt)
+    ) {
       throw this.unavailable(method, path, 'malformed response');
     }
+    const ageMs = this.clock.now() - takenAt;
+    if (ageMs > STALE_AFTER_MS) throw this.unavailable(method, path, `stale reading (${ageMs} ms)`);
     return body as WeightReading;
   }
 

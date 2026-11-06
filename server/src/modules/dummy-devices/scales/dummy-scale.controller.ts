@@ -1,5 +1,11 @@
 import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ScaleListDto, ScaleStatusDto, WeightReadingDto } from './dto/scale.dto';
 import { DummyScaleService } from './dummy-scale.service';
 
@@ -20,7 +26,7 @@ export class DummyScaleController {
   }
 
   @Get(':scaleId/status')
-  @ApiOperation({ summary: 'Scale status (online, stable)' })
+  @ApiOperation({ summary: 'Scale status (online, stable); online is false while offline' })
   @ApiOkResponse({ type: ScaleStatusDto })
   @ApiNotFoundResponse({ description: 'SCALE_NOT_FOUND' })
   getStatus(@Param('scaleId') scaleId: string): ScaleStatusDto {
@@ -31,6 +37,7 @@ export class DummyScaleController {
   @ApiOperation({ summary: 'Current net weight (polled at about 10 Hz)' })
   @ApiOkResponse({ type: WeightReadingDto })
   @ApiNotFoundResponse({ description: 'SCALE_NOT_FOUND' })
+  @ApiServiceUnavailableResponse({ description: 'SCALE_UNAVAILABLE (scale offline)' })
   readWeight(@Param('scaleId') scaleId: string): WeightReadingDto {
     return this.service.readWeight(scaleId);
   }
@@ -40,6 +47,7 @@ export class DummyScaleController {
   @ApiOperation({ summary: 'Tare: the current weight becomes zero' })
   @ApiOkResponse({ type: WeightReadingDto })
   @ApiNotFoundResponse({ description: 'SCALE_NOT_FOUND' })
+  @ApiServiceUnavailableResponse({ description: 'SCALE_UNAVAILABLE (scale offline)' })
   tare(@Param('scaleId') scaleId: string): WeightReadingDto {
     return this.service.tare(scaleId);
   }

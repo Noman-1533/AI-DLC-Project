@@ -1,7 +1,14 @@
-import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { WeightReadingDto } from './dto/scale.dto';
-import { DispenseDto, OvershootDto, RemoveDto, SetWeightDto } from './dto/scale-sim.dto';
+import {
+  DispenseDto,
+  OvershootDto,
+  RemoveDto,
+  ScaleFaultDto,
+  ScaleFaultStateDto,
+  SetWeightDto,
+} from './dto/scale-sim.dto';
 import { DummyScaleService } from './dummy-scale.service';
 
 /**
@@ -48,5 +55,25 @@ export class DummyScaleSimController {
   @ApiOperation({ summary: 'TRAINING ONLY: take material off; the weight eases down' })
   remove(@Param('scaleId') scaleId: string, @Body() body: RemoveDto): WeightReadingDto {
     return this.service.remove(scaleId, body.weightMg);
+  }
+
+  @Get('fault')
+  @ApiOperation({ summary: 'TRAINING ONLY: read the scale fault switches' })
+  @ApiOkResponse({ type: ScaleFaultStateDto })
+  getFault(@Param('scaleId') scaleId: string): ScaleFaultStateDto {
+    return this.service.getFault(scaleId);
+  }
+
+  @Post('fault')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'TRAINING ONLY: make the scale offline or stale, or restore it',
+    description:
+      'The weight model keeps running underneath; clearing the fault shows the current weight. ' +
+      'The simulation controls keep working during a fault.',
+  })
+  @ApiOkResponse({ type: ScaleFaultStateDto })
+  setFault(@Param('scaleId') scaleId: string, @Body() body: ScaleFaultDto): ScaleFaultStateDto {
+    return this.service.setFault(scaleId, body);
   }
 }

@@ -3,19 +3,31 @@ id: 004-device-integration
 unit: 002-device-integration
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [003-detect-scale-offline, 004-scanner-status-and-scan-injection]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 003-detect-scale-offline
+  - 004-scanner-status-and-scan-injection
+created: '2026-11-04T12:38:32Z'
+started: '2026-11-06T10:05:24Z'
+completed: '2026-11-06T13:55:58Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [003-device-integration]
-enables_bolts: [007-weighing-session, 009-weighing-station-ui]
+stages_completed:
+  - name: plan
+    completed: '2026-11-06T11:59:45Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-11-06T13:51:15Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-11-06T13:55:57Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 003-device-integration
+enables_bolts:
+  - 007-weighing-session
+  - 009-weighing-station-ui
 requires_units: []
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1

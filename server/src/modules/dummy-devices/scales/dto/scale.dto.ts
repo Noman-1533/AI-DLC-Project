@@ -30,7 +30,7 @@ export class ScaleStatusDto {
 
   @ApiProperty({
     example: true,
-    description: 'Always true until the scale fault switch (bolt 004)',
+    description: 'False while the scale is offline (training fault switch, DB-6)',
   })
   online: boolean;
 

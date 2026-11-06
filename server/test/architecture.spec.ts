@@ -51,13 +51,16 @@ describe('architecture boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('the scale gateway never uses the database (it talks HTTP only)', () => {
-    const offenders = files
-      .filter((f) => f.path.startsWith('modules/scale-gateway/'))
-      .filter((f) => /prisma/i.test(f.code))
-      .map((f) => f.path);
-    expect(offenders).toEqual([]);
-  });
+  it.each(['scale-gateway', 'scanner-gateway'])(
+    'the %s never uses the database (it talks HTTP only)',
+    (gatewayModule) => {
+      const offenders = files
+        .filter((f) => f.path.startsWith(`modules/${gatewayModule}/`))
+        .filter((f) => /prisma/i.test(f.code))
+        .map((f) => f.path);
+      expect(offenders).toEqual([]);
+    },
+  );
 
   it('the OrgaTEX gateway never uses the database (it talks HTTP only)', () => {
     const offenders = files

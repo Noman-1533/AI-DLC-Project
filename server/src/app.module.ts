@@ -9,6 +9,7 @@ import { DummyDevicesModule } from './modules/dummy-devices/dummy-devices.module
 import { DummyOrgatexModule } from './modules/dummy-orgatex/dummy-orgatex.module';
 import { OrgatexGatewayModule } from './modules/orgatex-gateway/orgatex-gateway.module';
 import { ScaleGatewayModule } from './modules/scale-gateway/scale-gateway.module';
+import { ScannerGatewayModule } from './modules/scanner-gateway/scanner-gateway.module';
 import { TrainingSimModule } from './modules/training-sim/training-sim.module';
 
 /** Built UI (`npm run build`), served by NestJS next to /api. Absent in dev (Vite serves it). */
@@ -31,6 +32,7 @@ function clientStaticModule(): DynamicModule[] {
     // WeighingMS gateways (ports + adapter bindings).
     OrgatexGatewayModule,
     ScaleGatewayModule,
+    ScannerGatewayModule,
     ...clientStaticModule(),
   ],
 })
