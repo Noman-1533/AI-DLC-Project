@@ -270,5 +270,21 @@
         ]
       }
     ]
+  },
+  "devices": {
+    "scales": [
+      {
+        "scaleId": "scale-3kg",
+        "class": "precision",
+        "capacityMg": 3000000,
+        "resolutionMg": 100
+      },
+      {
+        "scaleId": "scale-32kg",
+        "class": "floor",
+        "capacityMg": 32000000,
+        "resolutionMg": 1000
+      }
+    ]
   }
 }

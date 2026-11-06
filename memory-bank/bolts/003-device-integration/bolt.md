@@ -3,19 +3,31 @@ id: 003-device-integration
 unit: 002-device-integration
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [001-read-live-weight-and-tare, 002-simulate-dispense-and-exact-weight]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 001-read-live-weight-and-tare
+  - 002-simulate-dispense-and-exact-weight
+created: '2026-11-04T12:38:32Z'
+started: '2026-11-06T06:11:22Z'
+completed: '2026-11-06T10:03:20Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [001-orgatex-integration]
-enables_bolts: [004-device-integration, 007-weighing-session]
+stages_completed:
+  - name: plan
+    completed: '2026-11-06T06:13:50Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-11-06T06:36:38Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-11-06T10:03:04Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 001-orgatex-integration
+enables_bolts:
+  - 004-device-integration
+  - 007-weighing-session
 requires_units: []
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1
@@ -47,8 +59,8 @@ Deliver `GET /api/scales`, `/:scaleId/status`, `/:scaleId/weight`, `POST /:scale
 
 ## Stages
 
-- [ ] **1. Plan**: Pending → implementation-plan.md
-- [ ] **2. Implement**: Pending → source code + implementation-walkthrough.md
+- ✅ **1. Plan**: Complete (approved 2026-11-06T06:13:50Z, Checkpoint 5) → implementation-plan.md
+- ⏳ **2. Implement**: In progress → source code + implementation-walkthrough.md
 - [ ] **3. Test**: Pending → test-walkthrough.md
 
 Human validation checkpoint after the Plan stage and after Test (Workbook Checkpoint 5 pattern).

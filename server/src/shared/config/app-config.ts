@@ -7,6 +7,8 @@ export interface AppEnv {
   DATABASE_URL: string;
   ORGATEX_BASE_URL: string;
   ORGATEX_TIMEOUT_MS: number;
+  SCALE_BASE_URL: string;
+  SCALE_TIMEOUT_MS: number;
   STATION_ID: string;
 }
 
@@ -19,6 +21,8 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     DATABASE_URL: databaseUrl,
     ORGATEX_BASE_URL: optionalString(raw.ORGATEX_BASE_URL) ?? `http://localhost:${port}/api`,
     ORGATEX_TIMEOUT_MS: toPositiveInt(raw.ORGATEX_TIMEOUT_MS ?? '2000', 'ORGATEX_TIMEOUT_MS'),
+    SCALE_BASE_URL: optionalString(raw.SCALE_BASE_URL) ?? `http://localhost:${port}/api`,
+    SCALE_TIMEOUT_MS: toPositiveInt(raw.SCALE_TIMEOUT_MS ?? '1000', 'SCALE_TIMEOUT_MS'),
     STATION_ID: optionalString(raw.STATION_ID) ?? 'STN-01',
   };
 }
@@ -38,6 +42,12 @@ export class AppConfig {
   }
   get orgatexTimeoutMs(): number {
     return this.config.get('ORGATEX_TIMEOUT_MS', { infer: true });
+  }
+  get scaleBaseUrl(): string {
+    return this.config.get('SCALE_BASE_URL', { infer: true });
+  }
+  get scaleTimeoutMs(): number {
+    return this.config.get('SCALE_TIMEOUT_MS', { infer: true });
   }
   get stationId(): string {
     return this.config.get('STATION_ID', { infer: true });

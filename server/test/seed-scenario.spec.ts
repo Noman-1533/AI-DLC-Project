@@ -2,7 +2,7 @@ import {
   assertValidScenario,
   readScenario,
   TrainingScenario,
-} from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
+} from '../src/shared/training-scenario/training-scenario';
 
 describe('training-scenario.json (DB-2 single source)', () => {
   const scenario = readScenario();
@@ -33,6 +33,13 @@ describe('training-scenario.json (DB-2 single source)', () => {
     ]);
   });
 
+  it('defines the two dummy scales (bolt 003 plan decisions 1-2)', () => {
+    expect(scenario.devices.scales).toEqual([
+      { scaleId: 'scale-3kg', class: 'precision', capacityMg: 3000000, resolutionMg: 100 },
+      { scaleId: 'scale-32kg', class: 'floor', capacityMg: 32000000, resolutionMg: 1000 },
+    ]);
+  });
+
   describe('assertValidScenario rejects', () => {
     const base = (): TrainingScenario => structuredClone(scenario);
 
@@ -52,6 +59,26 @@ describe('training-scenario.json (DB-2 single source)', () => {
       const s = base();
       s.orgatex.batches[0].recipe[0].seq = 2;
       expect(() => assertValidScenario(s)).toThrow(/seq/);
+    });
+
+    it('a duplicate scale id', () => {
+      const s = base();
+      s.devices.scales[1].scaleId = 'scale-3kg';
+      expect(() => assertValidScenario(s)).toThrow(/Duplicate scaleId/);
+    });
+
+    it('an unknown scale class', () => {
+      const s = base();
+      (s.devices.scales[0] as { class: string }).class = 'bench';
+      expect(() => assertValidScenario(s)).toThrow(/class must be one of/);
+    });
+
+    it('a fractional or zero scale resolution', () => {
+      const s = base();
+      s.devices.scales[0].resolutionMg = 0.5;
+      expect(() => assertValidScenario(s)).toThrow(/integer/);
+      s.devices.scales[0].resolutionMg = 0;
+      expect(() => assertValidScenario(s)).toThrow(/positive/);
     });
   });
 });

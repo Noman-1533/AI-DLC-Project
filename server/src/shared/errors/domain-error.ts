@@ -9,8 +9,10 @@ export const ERROR_HTTP_STATUS = {
   BATCH_NOT_RELEASED: 409,
   BATCH_ALREADY_WEIGHED: 409,
   IDEMPOTENCY_CONFLICT: 409,
+  SCALE_NOT_FOUND: 404,
   INTERNAL_ERROR: 500,
   ORGATEX_UNAVAILABLE: 503,
+  SCALE_UNAVAILABLE: 503,
 } as const satisfies Record<string, number>;
 
 export type ErrorCode = keyof typeof ERROR_HTTP_STATUS;

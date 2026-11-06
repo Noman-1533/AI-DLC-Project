@@ -27,7 +27,7 @@ last_updated: 2026-11-05T11:14:22Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | 001-orgatex-integration | 001-serve-batches-and-recipes | ✅ complete | 2026-11-05T12:32:37Z |
-| 002-orgatex-integration | 002-accept-consumption-write-back, 003-simulate-orgatex-outage-and-reset | ⏳ in-progress (test) | 2026-11-05T12:34:25Z |
+| 002-orgatex-integration | 002-accept-consumption-write-back, 003-simulate-orgatex-outage-and-reset | ✅ complete | 2026-11-06T06:10:42Z |
 
 ## Execution History
 
@@ -46,6 +46,7 @@ last_updated: 2026-11-05T11:14:22Z
 | 2026-11-06T02:26:08Z | 002-orgatex-integration | artifact | Code + implementation-walkthrough.md written; migration orgatex_consumption; npm run check green (126 Jest + 2 Vitest); evidence STEP-16-api-contract.txt; awaiting human review of Implement stage |
 | 2026-11-06T06:03:12Z | 002-orgatex-integration | stage-complete | Implement approved by human; Stage 3: Test started |
 | 2026-11-06T06:09:13Z | 002-orgatex-integration | artifact | test-walkthrough.md written; 134/134 tests pass; coverage 99.49% lines / 83.46% branches; 1 defect fixed (concurrent same-key replay returned 409 instead of receipt); awaiting human review of Test stage |
+| 2026-11-06T06:10:42Z | 002-orgatex-integration | completed | Test approved by human; bolt-complete.cjs run: bolt complete, stories 002 + 003 complete; unit 001-orgatex-integration complete |
 
 ## Execution Summary
 
@@ -53,9 +54,9 @@ last_updated: 2026-11-05T11:14:22Z
 |--------|-------|
 | Original bolts planned | 2 |
 | Current bolt count | 2 |
-| Bolts completed | 1 |
-| Bolts in progress | 1 |
-| Bolts remaining | 1 |
+| Bolts completed | 2 |
+| Bolts in progress | 0 |
+| Bolts remaining | 0 |
 | Replanning events | 0 |
 
 ## Notes

@@ -2,11 +2,11 @@
 id: 002-accept-consumption-write-back
 unit: 001-orgatex-integration
 intent: 001-assisted-weighing-station
-status: ready
+status: complete
 priority: must
-created: 2026-11-04T12:21:39Z
+created: '2026-11-04T12:21:39Z'
 assigned_bolt: 002-orgatex-integration
-implemented: false
+implemented: true
 ---
 
 # Story: 002-accept-consumption-write-back

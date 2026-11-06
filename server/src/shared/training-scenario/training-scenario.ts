@@ -1,0 +1,104 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * Path of THE single training-scenario source (DB-2): server/prisma/seed/training-scenario.json.
+ * Resolves the same from src/ (tests, seed CLI) and from dist/ (built server).
+ * Every dummy reads its part of the scenario from here; none of them imports another.
+ */
+export const SCENARIO_FILE = join(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  'prisma',
+  'seed',
+  'training-scenario.json',
+);
+
+type BatchStatus = 'QUEUED' | 'RELEASED' | 'WEIGHING' | 'WEIGHED' | 'CANCELLED';
+
+export interface ScenarioRecipeComponent {
+  seq: number;
+  dyestuffCode: string;
+  name: string;
+  colour: string;
+  targetMg: number;
+  toleranceMg: number;
+  uom: 'g' | 'kg';
+  lotNo: string;
+}
+
+export interface ScenarioBatch {
+  batchId: string;
+  orderNo: string;
+  machine: string;
+  fabric: string;
+  fabricWeightMg: number;
+  shade: string;
+  status: BatchStatus;
+  stationId: string;
+  releasedAt: string | null;
+  note?: string;
+  recipe: ScenarioRecipeComponent[];
+}
+
+export const SCALE_CLASSES = ['precision', 'floor'] as const;
+export type ScaleClass = (typeof SCALE_CLASSES)[number];
+
+/** A dummy scale (DB-2, DB-4). */
+export interface ScenarioScale {
+  scaleId: string;
+  class: ScaleClass;
+  capacityMg: number;
+  /** Smallest step the indicator shows; readings are rounded to it. */
+  resolutionMg: number;
+}
+
+export interface TrainingScenario {
+  scenario: string;
+  version: number;
+  orgatex: { batches: ScenarioBatch[] };
+  devices: { scales: ScenarioScale[] };
+}
+
+export function readScenario(file: string = SCENARIO_FILE): TrainingScenario {
+  const scenario = JSON.parse(readFileSync(file, 'utf8')) as TrainingScenario;
+  assertValidScenario(scenario);
+  return scenario;
+}
+
+/** Rejects malformed data early: quantities must be integer milligrams (NFR-6). */
+export function assertValidScenario(scenario: TrainingScenario): void {
+  const ids = new Set<string>();
+  for (const batch of scenario.orgatex?.batches ?? []) {
+    if (ids.has(batch.batchId)) throw new Error(`Duplicate batchId ${batch.batchId}`);
+    ids.add(batch.batchId);
+    assertIntMg(batch.fabricWeightMg, `${batch.batchId}.fabricWeightMg`);
+    batch.recipe.forEach((c, i) => {
+      if (c.seq !== i + 1) throw new Error(`${batch.batchId}: recipe seq must be 1..n in order`);
+      assertIntMg(c.targetMg, `${batch.batchId}#${c.seq}.targetMg`);
+      assertIntMg(c.toleranceMg, `${batch.batchId}#${c.seq}.toleranceMg`);
+    });
+  }
+
+  const scaleIds = new Set<string>();
+  for (const scale of scenario.devices?.scales ?? []) {
+    if (scaleIds.has(scale.scaleId)) throw new Error(`Duplicate scaleId ${scale.scaleId}`);
+    scaleIds.add(scale.scaleId);
+    if (!SCALE_CLASSES.includes(scale.class)) {
+      throw new Error(`${scale.scaleId}.class must be one of ${SCALE_CLASSES.join(', ')}`);
+    }
+    assertIntMg(scale.capacityMg, `${scale.scaleId}.capacityMg`);
+    assertIntMg(scale.resolutionMg, `${scale.scaleId}.resolutionMg`);
+    if (scale.resolutionMg === 0 || scale.capacityMg === 0) {
+      throw new Error(`${scale.scaleId}: capacity and resolution must be positive`);
+    }
+  }
+}
+
+function assertIntMg(value: number, label: string): void {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${label} must be a non-negative integer (milligrams)`);
+  }
+}

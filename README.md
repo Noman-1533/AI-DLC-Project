@@ -44,8 +44,10 @@ npm run check   # Prettier check, ESLint (type-aware), TypeScript, Jest (server)
 |---|---|
 | `server/src/modules/dummy-orgatex` | **Training substitute** for OrgaTEX. The only owner of the `orgatex` schema. |
 | `server/src/modules/orgatex-gateway` | `ORGATEX_GATEWAY` port + `DummyOrgatexAdapter` (HTTP, SC-1) |
+| `server/src/modules/dummy-devices` | **Training substitute** for the station devices: the two dummy scales (scanner and printer join in bolts 004–005) |
+| `server/src/modules/scale-gateway` | `SCALE_GATEWAY` port + `DummyScaleAdapter` (HTTP, SC-1) |
 | `server/src/modules/training-sim` | **Training only:** `POST /api/_sim/reset`, which every dummy joins |
-| `server/src/shared` | Errors (`DomainError`, global filter), config, Prisma |
+| `server/src/shared` | Errors (`DomainError`, global filter), config, Prisma, the injectable clock, the scenario reader |
 | `server/prisma/seed/training-scenario.json` | **The single scenario source** (integer milligrams) |
 | `client/` | React 18 + Vite (station UI from bolt 008) |
 
@@ -56,10 +58,18 @@ production-path WeighingMS code never calls them (an architecture test enforces 
 
 | Endpoint | Effect |
 |---|---|
-| `POST /api/_sim/reset` | Restores the training scenario (seed reloaded, postings deleted, faults cleared) |
+| `POST /api/_sim/reset` | Restores the training scenario (seed reloaded, postings deleted, faults cleared, every scale back to 0 g with no tare) |
 | `POST /api/_sim/orgatex/fault` `{"unavailable": true}` | Every `/api/batches…` endpoint answers `503 ORGATEX_UNAVAILABLE`; `false` restores it |
 | `GET /api/_sim/orgatex/fault` | Current OrgaTEX fault state |
 | `GET /api/_sim/orgatex/postings?batchId=…` | Consumption postings the Dummy OrgaTEX received |
+| `POST /api/_sim/scales/{scaleId}/dispense` `{"landingMg": 94200}` | The weight rises fast, eases in and settles, stable, at the landing value |
+| `POST /api/_sim/scales/{scaleId}/overshoot` `{"targetMg": 94000, "toleranceMg": 500}` | Pours past the upper limit; settles at target + 4.8 × tolerance (96.4 g here) |
+| `POST /api/_sim/scales/{scaleId}/set-weight` `{"weightMg": 93500}` | Shows exactly this net weight at once, stable (boundary tests) |
+| `POST /api/_sim/scales/{scaleId}/remove` `{"weightMg": 2000}` | Takes material off; the weight eases down |
+
+The dummy scales are `scale-3kg` (precision, 100 mg steps) and `scale-32kg` (floor, 1 g steps). All weights are
+net integer milligrams; WeighingMS reads them through `GET /api/scales/{scaleId}/weight` and tares through
+`POST /api/scales/{scaleId}/tare`.
 
 ## Notes
 

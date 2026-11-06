@@ -1,0 +1,71 @@
+WORKBOOK STEP 16 - Dummy integration layer: Scale contract (bolt 003-device-integration)
+Training contract only - no claim about the real scale indicators (A-05). Integer mg; net = gross - tare.
+Captured 2026-11-06T06:23:26Z against npm run dev on http://localhost:3000
+
+== 1. Scale endpoints documented in Swagger (/api/docs-json) ==
+GET   /api/scales                              Dummy Scale (training) - The station's scales
+GET   /api/scales/{scaleId}/status             Dummy Scale (training) - Scale status (online, stable)
+GET   /api/scales/{scaleId}/weight             Dummy Scale (training) - Current net weight (polled at about 10 Hz)
+POST  /api/scales/{scaleId}/tare               Dummy Scale (training) - Tare: the current weight becomes zero
+POST  /api/_sim/scales/{scaleId}/dispense      Training only: simulation controls - TRAINING ONLY: pour towards a landing weight
+POST  /api/_sim/scales/{scaleId}/overshoot     Training only: simulation controls - TRAINING ONLY: pour past the upper limit
+POST  /api/_sim/scales/{scaleId}/set-weight    Training only: simulation controls - TRAINING ONLY: show an exact weight at once (boundary tests)
+POST  /api/_sim/scales/{scaleId}/remove        Training only: simulation controls - TRAINING ONLY: take material off; the weight eases down
+
+== 2. Reset, list, status ==
+POST /api/_sim/reset
+  -> 200 {"reset":["orgatex","scales"]}
+GET /api/scales
+  -> 200 {"items":[{"scaleId":"scale-3kg","class":"precision","capacityMg":3000000,"resolutionMg":100},{"scaleId":"scale-32kg","class":"floor","capacityMg":32000000,"resolutionMg":1000}]}
+GET /api/scales/scale-3kg/status
+  -> 200 {"scaleId":"scale-3kg","online":true,"isStable":true}
+
+== 3. Container C-12 (214 g) on scale-3kg, tare, dispense Yellow RGB 94.2 g ==
+POST /api/_sim/scales/scale-3kg/set-weight {"weightMg":214000}
+  -> 200 {"scaleId":"scale-3kg","weightMg":214000,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:26.910Z"}
+POST /api/scales/scale-3kg/tare
+  -> 200 {"scaleId":"scale-3kg","weightMg":0,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:26.917Z"}
+POST /api/_sim/scales/scale-3kg/dispense {"landingMg":94200}
+  -> 200 {"scaleId":"scale-3kg","weightMg":0,"isStable":false,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:26.924Z"}
+  polling GET /api/scales/scale-3kg/weight every 100 ms (dispense):
+  14700, 27100, 37600, 49000, 56100, 62000, 67100, 71300, 75900, 78800, 81200, 83200, 84900, 86800, 88000, 89100, 90200, 91400, 92900, 94000, 94200 (stable)
+
+== 4. Overshoot (target 94 g, tol 0.5 g) then remove 2 g ==
+POST /api/_sim/scales/scale-3kg/set-weight {"weightMg":0}
+  -> 200 {"scaleId":"scale-3kg","weightMg":0,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:29.226Z"}
+POST /api/_sim/scales/scale-3kg/overshoot {"targetMg":94000,"toleranceMg":500}
+  -> 200 {"scaleId":"scale-3kg","weightMg":0,"isStable":false,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:29.231Z"}
+  polling GET /api/scales/scale-3kg/weight every 100 ms (overshoot):
+  15000, 27700, 38500, 47500, 55100, 63500, 68600, 73000, 76600, 79700, 83100, 85200, 86900, 88800, 90000, 91200, 92300, 93500, 94700, 96200, 96400 (stable)
+POST /api/_sim/scales/scale-3kg/remove {"weightMg":2000}
+  -> 200 {"scaleId":"scale-3kg","weightMg":96400,"isStable":false,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:31.527Z"}
+  polling GET /api/scales/scale-3kg/weight every 100 ms (remove):
+  95300, 94400 (stable)
+
+== 5. Boundary set-weight values (tolerance window 93.5-94.5 g) ==
+POST /api/_sim/scales/scale-3kg/set-weight {"weightMg":93400}
+  -> 200 {"scaleId":"scale-3kg","weightMg":93400,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:31.756Z"}
+POST /api/_sim/scales/scale-3kg/set-weight {"weightMg":93500}
+  -> 200 {"scaleId":"scale-3kg","weightMg":93500,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:31.758Z"}
+POST /api/_sim/scales/scale-3kg/set-weight {"weightMg":94000}
+  -> 200 {"scaleId":"scale-3kg","weightMg":94000,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:31.760Z"}
+POST /api/_sim/scales/scale-3kg/set-weight {"weightMg":94500}
+  -> 200 {"scaleId":"scale-3kg","weightMg":94500,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:31.763Z"}
+POST /api/_sim/scales/scale-3kg/set-weight {"weightMg":94600}
+  -> 200 {"scaleId":"scale-3kg","weightMg":94600,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:31.766Z"}
+
+== 6. Independence: scale-32kg is untouched ==
+GET /api/scales/scale-32kg/weight
+  -> 200 {"scaleId":"scale-32kg","weightMg":0,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:31.767Z"}
+
+== 7. Errors ==
+GET /api/scales/scale-99/weight
+  -> 404 {"error":{"code":"SCALE_NOT_FOUND","message":"Scale scale-99 not found","details":{"scaleId":"scale-99"}}}
+POST /api/_sim/scales/scale-3kg/dispense {"landingMg":94000.5}
+  -> 400 {"error":{"code":"VALIDATION_FAILED","message":"Request validation failed","details":{"fields":[{"field":"landingMg","constraints":["landingMg must be an integer number"]}]}}}
+
+== 8. Reset ==
+POST /api/_sim/reset
+  -> 200 {"reset":["orgatex","scales"]}
+GET /api/scales/scale-3kg/weight
+  -> 200 {"scaleId":"scale-3kg","weightMg":0,"isStable":true,"isOverCapacity":false,"timestamp":"2026-11-06T06:23:31.798Z"}

@@ -1,10 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
-import {
-  loadScenario,
-  readScenario,
-  TrainingScenario,
-} from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
+import { loadScenario } from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
+import { readScenario, TrainingScenario } from '../src/shared/training-scenario/training-scenario';
 
 /** Runs `fn` with a Prisma client on `weighingms_test` (refuses any other database). */
 export async function withTestPrisma<T>(fn: (prisma: PrismaClient) => Promise<T>): Promise<T> {

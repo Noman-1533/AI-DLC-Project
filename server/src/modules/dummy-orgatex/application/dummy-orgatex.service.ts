@@ -18,7 +18,7 @@ import {
   OrgatexRepository,
   PostingRow,
 } from '../infrastructure/orgatex.repository';
-import { readScenario } from '../infrastructure/scenario-loader';
+import { readScenario } from '../../../shared/training-scenario/training-scenario';
 import { OrgatexFaultState } from './orgatex-fault.state';
 
 /**

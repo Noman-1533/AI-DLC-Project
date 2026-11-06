@@ -4,7 +4,8 @@ import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { BatchStatus } from '../dto/batch.dto';
 import type { LineResult } from '../dto/consumption.dto';
 import type { Uom } from '../dto/recipe.dto';
-import { loadScenario, type TrainingScenario } from './scenario-loader';
+import type { TrainingScenario } from '../../../shared/training-scenario/training-scenario';
+import { loadScenario } from './scenario-loader';
 
 export interface BatchRow {
   batchId: string;

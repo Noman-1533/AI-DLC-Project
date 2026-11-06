@@ -43,6 +43,22 @@ describe('architecture boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('nothing outside the device dummies imports them, except app.module.ts', () => {
+    const offenders = files
+      .filter((f) => /from '[^']*dummy-devices\/[^']*'/.test(f.code))
+      .map((f) => f.path)
+      .filter((p) => !p.startsWith('modules/dummy-devices/') && p !== 'app.module.ts');
+    expect(offenders).toEqual([]);
+  });
+
+  it('the scale gateway never uses the database (it talks HTTP only)', () => {
+    const offenders = files
+      .filter((f) => f.path.startsWith('modules/scale-gateway/'))
+      .filter((f) => /prisma/i.test(f.code))
+      .map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
   it('the OrgaTEX gateway never uses the database (it talks HTTP only)', () => {
     const offenders = files
       .filter((f) => f.path.startsWith('modules/orgatex-gateway/'))
@@ -52,7 +68,7 @@ describe('architecture boundaries', () => {
   });
 
   it('production-path code never calls the training-only /api/_sim controls (DB-6)', () => {
-    const training = ['modules/dummy-orgatex/', 'modules/training-sim/'];
+    const training = ['modules/dummy-', 'modules/training-sim/'];
     const offenders = files
       .filter((f) => !training.some((prefix) => f.path.startsWith(prefix)))
       .filter((f) => /_sim\b/.test(f.code))

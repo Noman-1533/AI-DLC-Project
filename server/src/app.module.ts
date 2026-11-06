@@ -2,10 +2,13 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DynamicModule, Module } from '@nestjs/common';
 import { ServeStaticModule } from '@nestjs/serve-static';
+import { ClockModule } from './shared/clock/clock.module';
 import { AppConfigModule } from './shared/config/config.module';
 import { PrismaModule } from './shared/prisma/prisma.module';
+import { DummyDevicesModule } from './modules/dummy-devices/dummy-devices.module';
 import { DummyOrgatexModule } from './modules/dummy-orgatex/dummy-orgatex.module';
 import { OrgatexGatewayModule } from './modules/orgatex-gateway/orgatex-gateway.module';
+import { ScaleGatewayModule } from './modules/scale-gateway/scale-gateway.module';
 import { TrainingSimModule } from './modules/training-sim/training-sim.module';
 
 /** Built UI (`npm run build`), served by NestJS next to /api. Absent in dev (Vite serves it). */
@@ -19,12 +22,15 @@ function clientStaticModule(): DynamicModule[] {
 @Module({
   imports: [
     AppConfigModule,
+    ClockModule,
     PrismaModule,
     // Training substitutes for external systems (dummy layer) and the training-only controls.
     TrainingSimModule,
     DummyOrgatexModule,
+    DummyDevicesModule,
     // WeighingMS gateways (ports + adapter bindings).
     OrgatexGatewayModule,
+    ScaleGatewayModule,
     ...clientStaticModule(),
   ],
 })

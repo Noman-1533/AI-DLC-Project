@@ -3,25 +3,31 @@ id: 002-orgatex-integration
 unit: 001-orgatex-integration
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: in-progress
-stories: [002-accept-consumption-write-back, 003-simulate-orgatex-outage-and-reset]
-created: 2026-11-04T12:38:32Z
-started: 2026-11-05T12:34:25Z
-completed: null
-current_stage: test
+status: complete
+stories:
+  - 002-accept-consumption-write-back
+  - 003-simulate-orgatex-outage-and-reset
+created: '2026-11-04T12:38:32Z'
+started: '2026-11-05T12:34:25Z'
+completed: '2026-11-06T06:10:42Z'
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-11-05T12:37:00Z
+    completed: '2026-11-05T12:37:00Z'
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-11-06T06:03:12Z
+    completed: '2026-11-06T06:03:12Z'
     artifact: implementation-walkthrough.md
-
-requires_bolts: [001-orgatex-integration]
-enables_bolts: [006-batch-recipe-management, 014-weighing-session]
+  - name: test
+    completed: '2026-11-06T06:10:35Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 001-orgatex-integration
+enables_bolts:
+  - 006-batch-recipe-management
+  - 014-weighing-session
 requires_units: []
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2
@@ -55,7 +61,7 @@ Complete the Dummy OrgaTEX contract: WEIGHING status mechanism (settle U-06), `P
 
 - ✅ **1. Plan**: Complete (approved 2026-11-05T12:37:00Z, Checkpoint 5) → implementation-plan.md
 - ✅ **2. Implement**: Complete (approved 2026-11-06T06:03:12Z) → source code + implementation-walkthrough.md
-- ⏳ **3. Test**: In progress → test-walkthrough.md
+- ✅ **3. Test**: Complete (approved 2026-11-06T06:10:35Z) → test-walkthrough.md
 
 Human validation checkpoint after the Plan stage and after Test (Workbook Checkpoint 5 pattern).
 
@@ -83,8 +89,8 @@ Human validation checkpoint after the Plan stage and after Test (Workbook Checkp
 
 ## Success Criteria
 
-- [ ] All included stories implemented and their acceptance criteria met
-- [ ] Tests passing; `npm run check` green
-- [ ] Coverage targets respected (domain 100% branches, server ≥ 80%)
-- [ ] Human review complete
+- [x] All included stories implemented and their acceptance criteria met
+- [x] Tests passing; `npm run check` green
+- [x] Coverage targets respected (domain 100% branches, server ≥ 80%): server 99.49% lines / 83.46% branches; no domain layer in this bolt
+- [x] Human review complete
 - [ ] Commits follow `feat(002-orgatex-integration): ...`
