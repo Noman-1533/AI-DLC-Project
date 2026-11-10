@@ -43,6 +43,18 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
+    // Story 006/001: the typed API client is the only place that talks HTTP.
+    files: ['client/src/**/*.{ts,tsx}'],
+    ignores: ['client/src/api/**', 'client/src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Call the server through client/src/api/ only.' },
+        { name: 'XMLHttpRequest', message: 'Call the server through client/src/api/ only.' },
+      ],
+    },
+  },
+  {
     // Tests: Jest/Supertest bodies are untyped JSON by nature.
     files: ['server/test/**/*.ts', 'server/src/**/*.spec.ts'],
     rules: {

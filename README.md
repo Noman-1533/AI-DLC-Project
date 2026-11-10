@@ -54,7 +54,9 @@ npm run check   # Prettier check, ESLint (type-aware), TypeScript, Jest (server)
 | `server/src/modules/training-sim` | **Training only:** `POST /api/_sim/reset`, which every dummy joins |
 | `server/src/shared` | Errors (`DomainError`, global filter), config, Prisma, the injectable clock, the scenario reader |
 | `server/prisma/seed/training-scenario.json` | **The single scenario source** (integer milligrams). Its `weighingms` section holds the operators (R. Karim · Shift A) and the container master (containers, tares, assignments), loaded by `npm run db:seed`; change a tare there and reseed — no code change |
-| `client/` | React 18 + Vite (station UI from bolt 008) |
+| `client/` | **Station HMI** (React 18 + Vite): the dark device frame, top bar, operator picker, status strip (polls `GET /api/station/status` every second) and V1 "Select batch" (touch a row or scan with a keyboard-wedge scanner). Presentation only: it holds no scenario data and decides no rule |
+| `client/src/api` | The typed API client, the only code that calls `fetch` (ESLint rule + architecture test); server errors arrive as `ApiError` with the server's code |
+| `client/src/i18n/en.ts` | Every operator-facing string (English) |
 
 ## Training-only controls (`/api/_sim`)
 

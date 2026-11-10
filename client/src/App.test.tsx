@@ -1,15 +1,140 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { App } from './App';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ALL_ONLINE, OPERATORS, QUEUE, SESSION } from './__fixtures__/station';
+import { ApiError } from './api/http';
 
-describe('App shell', () => {
-  it('renders the placeholder station shell', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: 'WeighingMS station' })).toBeTruthy();
+vi.mock('./api/station', () => ({
+  getOperators: vi.fn(),
+  getQueue: vi.fn(),
+  getStationStatus: vi.fn(),
+  startSession: vi.fn(),
+}));
+const api = await import('./api/station');
+const { App } = await import('./App');
+
+const statusDot = (device: string) =>
+  screen.getByLabelText('Station status').querySelector(`[data-device="${device}"]`) as HTMLElement;
+
+describe('App: the station from start-up to the Weigh placeholder', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.mocked(api.getOperators).mockReset().mockResolvedValue(OPERATORS);
+    vi.mocked(api.getQueue).mockReset().mockResolvedValue(QUEUE);
+    vi.mocked(api.getStationStatus).mockReset().mockResolvedValue(ALL_ONLINE);
+    vi.mocked(api.startSession).mockReset().mockResolvedValue(SESSION);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
   });
 
-  it('contains no seeded scenario data (all data must come from the API)', () => {
-    const { container } = render(<App />);
-    expect(container.textContent).not.toMatch(/B-2418\d|SO-99\d\d|DYE-\d{4}|Teal 4C/);
+  it('start-up: the operator picker first; the queue is not loaded before an operator is chosen', async () => {
+    render(<App />);
+    expect(await screen.findByRole('dialog', { name: 'Select operator' })).toBeTruthy();
+    expect(api.getQueue).not.toHaveBeenCalled();
+  });
+
+  it('choosing the operator shows them in the top bar and opens V1; the station id comes from the queue', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('operator-chip').textContent).toBe('Operator R. Karim · Shift A');
+    expect(await screen.findByText('B-24187')).toBeTruthy();
+    expect(screen.getByText('STN-01')).toBeTruthy();
+  });
+
+  it('the operator stays for the browser session: a reload goes straight to V1', async () => {
+    const first = render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    await screen.findByText('B-24187');
+    first.unmount();
+    render(<App />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await screen.findByText('B-24187')).toBeTruthy();
+  });
+
+  it('works when browser storage is blocked: the picker just appears again', async () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('B-24187')).toBeTruthy();
+    getItem.mockRestore();
+    setItem.mockRestore();
+  });
+
+  it('touching B-24187 opens V2 with the batch crumb; Back returns to V1 without the crumb', async () => {
+    sessionStorage.setItem('weighingms.operator', JSON.stringify(OPERATORS[0]));
+    render(<App />);
+    fireEvent.click((await screen.findByText('B-24187')).closest('tr') as HTMLElement);
+    expect(await screen.findByRole('heading', { name: 'Weighing B-24187 · Teal 4C' })).toBeTruthy();
+    expect(screen.getByTestId('batch-crumb').textContent).toBe(
+      'BATCH B-24187 · ORDER SO-9931 · MACHINE JET-04',
+    );
+    expect(screen.getByText('Session started')).toBeTruthy();
+    expect(
+      screen.getByText('Active component: 1 · Remazol Brill. Blue RSPL on 3 kg precision'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to queue' }));
+    expect(await screen.findByText('B-24187')).toBeTruthy();
+    expect(screen.queryByTestId('batch-crumb')).toBeNull();
+  });
+
+  it('a resumed session says so', async () => {
+    sessionStorage.setItem('weighingms.operator', JSON.stringify(OPERATORS[0]));
+    vi.mocked(api.startSession).mockResolvedValue({ ...SESSION, isResume: true });
+    render(<App />);
+    fireEvent.click((await screen.findByText('B-24187')).closest('tr') as HTMLElement);
+    expect(await screen.findByText('Session resumed')).toBeTruthy();
+  });
+
+  describe('status strip polling (story 001 AC3)', () => {
+    it('polls every second; a scale fault turns its dot red on the next poll (within 2 s)', async () => {
+      vi.useFakeTimers();
+      render(<App />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(statusDot('scale3kg').dataset.state).toBe('up');
+      vi.mocked(api.getStationStatus).mockResolvedValue({
+        ...ALL_ONLINE,
+        scale3kg: { state: 'offline', errorCode: 'SCALE_UNAVAILABLE', checkedAt: '' },
+      });
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(statusDot('scale3kg').dataset.state).toBe('down');
+      expect(api.getStationStatus).toHaveBeenCalledTimes(2);
+    });
+
+    it('status endpoint unreachable → all dots grey and "Station server not reachable" (edge case)', async () => {
+      vi.mocked(api.getStationStatus).mockRejectedValue(
+        new ApiError(0, 'NETWORK_UNREACHABLE', 'down'),
+      );
+      render(<App />);
+      expect((await screen.findByText('Station server not reachable')).getAttribute('role')).toBe(
+        'alert',
+      );
+      expect(statusDot('orgatex').dataset.state).toBe('unknown');
+    });
+
+    it('the banner goes away when the server answers again', async () => {
+      vi.useFakeTimers();
+      vi.mocked(api.getStationStatus).mockRejectedValueOnce(new Error('down'));
+      render(<App />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(screen.getByText('Station server not reachable')).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(screen.queryByText('Station server not reachable')).toBeNull();
+    });
+
+    it('stops polling when the station screen closes', async () => {
+      vi.useFakeTimers();
+      const { unmount } = render(<App />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      unmount();
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(api.getStationStatus).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -1,0 +1,13 @@
+GET /api/station/operators -> 200
+GET /api/station/status -> 200
+GET /api/station/operators -> 200
+GET /api/station/batches -> 200
+GET /api/station/batches -> 200
+POST /api/station/sessions -> 200 {"batchId":"B-24187","operatorId":"OP-01"}
+(4 status polls in total; duplicates: React StrictMode runs effects twice in development)
+
+Server -> Dummy OrgaTEX:
+GET /batches?stationId=STN-01 -> 200
+GET /batches/B-24187 -> 200
+GET /batches/B-24187/recipe -> 200
+POST /batches/B-24187/status -> 200
