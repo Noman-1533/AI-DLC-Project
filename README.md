@@ -36,7 +36,7 @@ npm run check   # Prettier check, ESLint (type-aware), TypeScript, Jest (server)
 ```
 
 - Server tests use the isolated `weighingms_test` database. Jest's global setup migrates and seeds it.
-- `npm run db:reset` drops, migrates and reseeds the development database.
+- `npm run db:reset` drops, migrates and reseeds the development database. Use it for a clean demo: the training reset (`POST /api/_sim/reset`) restores the dummies only and leaves WeighingMS sessions in place (a session left ACTIVE is simply resumed).
 
 ## Layout
 
@@ -50,9 +50,10 @@ npm run check   # Prettier check, ESLint (type-aware), TypeScript, Jest (server)
 | `server/src/modules/dummy-printer` | **Training substitute** for the ticket printer: `POST /api/tickets`, printer status; print jobs kept in memory |
 | `server/src/modules/printer-gateway` | `PRINTER_GATEWAY` port + `DummyPrinterAdapter` (HTTP, SC-1); a printer outage is `PRINTER_UNAVAILABLE`, a rejected ticket `VALIDATION_FAILED` |
 | `server/src/modules/batches` | **WeighingMS station API** (`/api/station/...`): batch queue, selection (RELEASED → WEIGHING, resume), station recipe merged with the container master. Reaches OrgaTEX only through `ORGATEX_GATEWAY` |
+| `server/src/modules/weighing` | **Weighing session** (`/api/station/...`): operator picker, start/resume (`POST /api/station/sessions`), session view, the polled live evaluation (`GET /api/station/sessions/{id}/live`: zone, remaining, bar, can-confirm) and the station status strip (`GET /api/station/status`). Scale per component by `SCALE_THRESHOLD_MG` (default 2 000 000 mg) |
 | `server/src/modules/training-sim` | **Training only:** `POST /api/_sim/reset`, which every dummy joins |
 | `server/src/shared` | Errors (`DomainError`, global filter), config, Prisma, the injectable clock, the scenario reader |
-| `server/prisma/seed/training-scenario.json` | **The single scenario source** (integer milligrams). Its `weighingms` section is the container master (containers, tares, assignments) loaded by `npm run db:seed`; change a tare there and reseed — no code change |
+| `server/prisma/seed/training-scenario.json` | **The single scenario source** (integer milligrams). Its `weighingms` section holds the operators (R. Karim · Shift A) and the container master (containers, tares, assignments), loaded by `npm run db:seed`; change a tare there and reseed — no code change |
 | `client/` | React 18 + Vite (station UI from bolt 008) |
 
 ## Training-only controls (`/api/_sim`)

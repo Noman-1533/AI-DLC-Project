@@ -1,0 +1,56 @@
+---
+last_updated: 2026-11-10T11:47:16Z
+total_decisions: 3
+---
+
+# Decision Index
+
+This index tracks all Architecture Decision Records (ADRs) created during Construction bolts.
+Use this to find relevant prior decisions when working on related features.
+
+## How to Use
+
+**For Agents**: Scan the "Read when" fields below to identify decisions relevant to your current task. Before implementing new features, check if existing ADRs constrain or guide your approach. Load the full ADR for matching entries.
+
+**For Humans**: Browse decisions chronologically or search for keywords. Each entry links to the full ADR with complete context, alternatives considered, and consequences.
+
+---
+
+## Decisions
+
+<!-- Entries are appended below in reverse chronological order (newest first) -->
+<!-- Format for each entry:
+
+### ADR-{n}: {title}
+- **Status**: {proposed|accepted|deprecated|superseded}
+- **Date**: {YYYY-MM-DD}
+- **Bolt**: {bolt-id} ({unit-name})
+- **Path**: `bolts/{bolt-id}/adr-{n}-{slug}.md`
+- **Summary**: {First sentence from Context}. {First sentence from Decision}.
+- **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
+
+-->
+
+### ADR-003: Copy the station recipe into the session when it starts
+- **Status**: accepted
+- **Date**: 2026-11-10
+- **Bolt**: 007-weighing-session (004-weighing-session)
+- **Path**: `bolts/007-weighing-session/adr-003-recipe-snapshot-at-session-start.md`
+- **Summary**: A session weighs the lines of one recipe, possibly over a long time: it can be quit, resumed by another operator, or resumed after a server restart (NFR-4). When a session is created, each station-recipe line (target, tolerance, lot, container, tare and the selected scale) is copied into `session_component` and the session reads only its own copy from then on.
+- **Read when**: Working on session resume, weighing records and their snapshots, re-tare or confirmation, the ticket contents, or anything that asks whether a container-master or threshold change affects a running batch
+
+### ADR-002: One open session per batch, enforced by a partial unique index written in raw SQL
+- **Status**: accepted
+- **Date**: 2026-11-10
+- **Bolt**: 007-weighing-session (004-weighing-session)
+- **Path**: `bolts/007-weighing-session/adr-002-one-open-session-per-batch.md`
+- **Summary**: The WeighingSession aggregate's first invariant is "at most one non-COMPLETE session per batch". The migration adds `UNIQUE (batch_id) WHERE status = 'ACTIVE'` as raw SQL, and a racing second start becomes a resume.
+- **Read when**: Changing the weighing_session table or its migrations, squashing or regenerating migrations, adding a constraint Prisma cannot express, or handling concurrent session starts
+
+### ADR-001: The live view reports an unavailable scale as a state (200), not as an error (503)
+- **Status**: accepted
+- **Date**: 2026-11-10
+- **Bolt**: 007-weighing-session (004-weighing-session)
+- **Path**: `bolts/007-weighing-session/adr-001-live-view-offline-state.md`
+- **Summary**: The Weigh screen polls `GET /api/station/sessions/{sessionId}/live` about ten times a second. While the selected scale is unavailable that endpoint answers `200` with `scale.online: false`, `canConfirm: false` and `blockedBy: SCALE_OFFLINE`; every other endpoint keeps `503`.
+- **Read when**: Designing polled read endpoints, deciding between 503 and a state in the body, or building the Weigh screen's offline behaviour

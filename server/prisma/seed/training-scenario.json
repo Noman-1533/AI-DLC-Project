@@ -288,7 +288,15 @@
     ]
   },
   "weighingms": {
-    "$comment": "WeighingMS-owned master data (unit 003, D-10). Container identity and tare are open with FCI (Q28-Q29); assignments are per recipe component (batch + seq).",
+    "$comment": "WeighingMS-owned master data: operators (unit 004, D-12; only the operator the requirements name) and the container master (unit 003, D-10). Container identity and tare are open with FCI (Q28-Q29); assignments are per recipe component (batch + seq).",
+    "operators": [
+      {
+        "operatorId": "OP-01",
+        "name": "R. Karim",
+        "shift": "Shift A",
+        "isDefault": true
+      }
+    ],
     "containers": [
       {
         "containerId": "C-09",

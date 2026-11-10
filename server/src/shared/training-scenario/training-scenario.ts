@@ -70,6 +70,15 @@ export interface ScenarioContainerAssignment {
   containerId: string;
 }
 
+/** A training-grade operator identity (D-12): chosen from this list at session start. */
+export interface ScenarioOperator {
+  operatorId: string;
+  name: string;
+  shift: string;
+  /** The operator preselected in the picker; exactly one when the list is not empty. */
+  isDefault: boolean;
+}
+
 export interface TrainingScenario {
   scenario: string;
   version: number;
@@ -77,6 +86,7 @@ export interface TrainingScenario {
   devices: { scales: ScenarioScale[] };
   /** WeighingMS-owned master data (not a dummy): containers and their assignments. */
   weighingms: {
+    operators: ScenarioOperator[];
     containers: ScenarioContainer[];
     containerAssignments: ScenarioContainerAssignment[];
   };
@@ -114,6 +124,21 @@ export function assertValidScenario(scenario: TrainingScenario): void {
     if (scale.resolutionMg === 0 || scale.capacityMg === 0) {
       throw new Error(`${scale.scaleId}: capacity and resolution must be positive`);
     }
+  }
+
+  const operators = scenario.weighingms?.operators ?? [];
+  const operatorIds = new Set<string>();
+  for (const operator of operators) {
+    if (operatorIds.has(operator.operatorId)) {
+      throw new Error(`Duplicate operatorId ${operator.operatorId}`);
+    }
+    operatorIds.add(operator.operatorId);
+    if (!operator.name?.trim() || !operator.shift?.trim()) {
+      throw new Error(`${operator.operatorId}: name and shift are required`);
+    }
+  }
+  if (operators.length > 0 && operators.filter((o) => o.isDefault === true).length !== 1) {
+    throw new Error('Exactly one operator must be the default (isDefault: true)');
   }
 
   const containerIds = new Set<string>();

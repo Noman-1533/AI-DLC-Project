@@ -1,0 +1,79 @@
+WORKBOOK STEP 22 - tolerance and live-evaluation tests (bolt 007-weighing-session, Test stage)
+Command (from server/): node --experimental-vm-modules ../node_modules/jest/bin/jest.js --runInBand --json \
+  src/modules/weighing/domain/weight-evaluation.spec.ts src/modules/weighing/domain/scale-selection.spec.ts \
+  test/weighing-session.api.spec.ts
+Listed: the tests about weights, zones, tolerance, scale selection and offline scales (others in these files ran too).
+Captured 2026-11-10T12:08:24Z
+
+Workbook Step 22 values (Yellow RGB, target 94.0 g, tolerance +/- 0.5 g -> band 93 500-94 500 mg):
+  93.4 g -> cannot confirm (NEAR, blockedBy UNDER_TOLERANCE)   93.5 g -> OK   94.0 g -> OK
+  94.5 g -> OK                                                  94.6 g -> cannot confirm (OVER, OVER_TOLERANCE)
+
+FILE server/test/weighing-session.api.spec.ts
+  Weighing session API through the real dummies (unit 004, bolt 007; WB-21/22 server side) > start and resume (story 001)
+    PASS  B-24187: new session, Blue RSPL ACTIVE, the rest PENDING, scale per line; batch WEIGHING (AC2)  (213 ms)
+  Weighing session API through the real dummies (unit 004, bolt 007; WB-21/22 server side) > live evaluation (story 003, WB-22) and scale selection (story 002, WB-21)
+    PASS  Yellow RGB on scale-3kg at 93400 mg → NEAR, canConfirm false (Workbook Step 22)  (162 ms)
+    PASS  Yellow RGB on scale-3kg at 93500 mg → OK, canConfirm true (Workbook Step 22)  (122 ms)
+    PASS  Yellow RGB on scale-3kg at 94000 mg → OK, canConfirm true (Workbook Step 22)  (115 ms)
+    PASS  Yellow RGB on scale-3kg at 94500 mg → OK, canConfirm true (Workbook Step 22)  (117 ms)
+    PASS  Yellow RGB on scale-3kg at 94600 mg → OVER, canConfirm false (Workbook Step 22)  (182 ms)
+    PASS  Yellow RGB at 60.0 g: 34.0 g still to weigh, bar max 125 333 mg, UNDER  (146 ms)
+    PASS  progressing to Sodium Sulphate switches the live source to scale-32kg (AC4, WB-21)  (165 ms)
+    PASS  selected scale offline → 200 with the offline state; no fallback to the other scale (ADR-001)  (95 ms)
+    PASS  a session that is not ACTIVE → 409 SESSION_NOT_ACTIVE; unknown → 404  (119 ms)
+    PASS  the live view answers well within the 10 Hz polling budget  (202 ms)
+  Weighing session API through the real dummies (unit 004, bolt 007; WB-21/22 server side) > station status (story 013)
+    PASS  a fault on scale3kg → only that entry offline, with its error code (AC2)  (49 ms)
+    PASS  a fault on scale32kg → only that entry offline, with its error code (AC2)  (47 ms)
+    PASS  a fault on scanner → only that entry offline, with its error code (AC2)  (48 ms)
+    PASS  a fault on printer → only that entry offline, with its error code (AC2)  (51 ms)
+    PASS  a fault on orgatex → only that entry offline, with its error code (AC2)  (46 ms)
+    PASS  a stale scale is reported offline within the 2 s rule (AC2)  (2158 ms)
+  Weighing session API through the real dummies (unit 004, bolt 007; WB-21/22 server side)
+    PASS  Swagger documents the weighing station API under its own tag  (39 ms)
+
+FILE server/src/modules/weighing/domain/weight-evaluation.spec.ts
+  weight evaluation (story 003, WB-22) - integer mg only > Workbook Step 22 mandatory boundaries: Yellow RGB 94.0 g ± 0.5 g
+    PASS  93400 mg → NEAR, canConfirm false  (2 ms)
+    PASS  93500 mg → OK, canConfirm true  (1 ms)
+    PASS  94000 mg → OK, canConfirm true  (0 ms)
+    PASS  94500 mg → OK, canConfirm true  (0 ms)
+    PASS  94600 mg → OVER, canConfirm false  (0 ms)
+    PASS  the band is 93 500 – 94 500 mg, inclusive at both limits (D-02)  (0 ms)
+  weight evaluation (story 003, WB-22) - integer mg only > Sodium Sulphate 24.000 kg ± 0.120 kg
+    PASS  23880000 mg → canConfirm true  (0 ms)
+    PASS  24120000 mg → canConfirm true  (0 ms)
+    PASS  23879000 mg → canConfirm false  (1 ms)
+    PASS  24121000 mg → canConfirm false  (0 ms)
+  weight evaluation (story 003, WB-22) - integer mg only > zones (D-05)
+    PASS  below 90% of target is UNDER; from 90% to below the lower limit is NEAR  (1 ms)
+    PASS  tolerance 0: only exactly the target is OK (edge case)  (0 ms)
+    PASS  rounding edge: 94.55 g is judged in mg - 94 550 is OVER (display rounding is the UI’s)  (0 ms)
+  weight evaluation (story 003, WB-22) - integer mg only > still to weigh, bar and surplus
+    PASS  Yellow RGB at 60.0 g: 34.0 g remaining; at or above target: 0, never negative  (1 ms)
+    PASS  bar max = target × 4/3 to the nearest mg: 125 333 mg ("125.3 g"), target at 75%  (0 ms)
+    PASS  the fill is capped to [0, bar max]  (1 ms)
+    PASS  surplus = weighed − target while OVER (96.4 g → +2.4 g); 0 otherwise  (0 ms)
+  weight evaluation (story 003, WB-22) - integer mg only > readings that can never be confirmed (U-09 interim, D-13)
+    PASS  a negative reading is shown but blocked as OUT_OF_RANGE  (1 ms)
+    PASS  a reading above the scale capacity, or flagged over capacity, is OUT_OF_RANGE  (0 ms)
+    PASS  a line with no container is shown but blocked as CONTAINER_MISSING (unit 003 edge case)  (1 ms)
+    PASS  no reading (scale offline): no zone, nothing weighed, SCALE_OFFLINE  (0 ms)
+  weight evaluation (story 003, WB-22) - integer mg only
+    PASS  refuses a fractional or negative target or tolerance (NFR-6)  (7 ms)
+
+FILE server/src/modules/weighing/domain/scale-selection.spec.ts
+  scale selection (story 002, D-01, WB-21)
+    PASS  Blue RSPL (≤ 2 000 g) → scale-3kg, "3 kg precision", unit g  (3 ms)
+    PASS  Red RB (≤ 2 000 g) → scale-3kg, "3 kg precision", unit g  (0 ms)
+    PASS  Yellow RGB (≤ 2 000 g) → scale-3kg, "3 kg precision", unit g  (1 ms)
+    PASS  Sodium Sulphate (> 2 000 g) → scale-32kg, "32 kg floor", unit kg  (0 ms)
+    PASS  Soda Ash (> 2 000 g) → scale-32kg, "32 kg floor", unit kg  (1 ms)
+    PASS  boundary: exactly 2 000 000 mg → 3 kg; 2 000 100 mg → 32 kg  (0 ms)
+    PASS  follows a changed threshold without a code change (NFR-15)  (1 ms)
+    PASS  a target above the chosen scale’s capacity → NO_SUITABLE_SCALE (defensive)  (0 ms)
+    PASS  a scale the station does not have → NO_SUITABLE_SCALE; no fallback to the other one  (5 ms)
+    PASS  describes any scale by capacity and class  (1 ms)
+
+Listed: 50 tests. Whole run of these 3 files: 67 passed, 0 failed, 67 total; success true.

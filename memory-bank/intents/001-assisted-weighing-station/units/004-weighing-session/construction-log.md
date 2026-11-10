@@ -1,0 +1,65 @@
+---
+unit: 004-weighing-session
+intent: 001-assisted-weighing-station
+created: 2026-11-10T11:41:28Z
+last_updated: 2026-11-10T12:23:55Z
+---
+
+# Construction Log: weighing-session
+
+## Original Plan
+
+**From Inception**: 4 bolts planned
+**Planned Date**: 2026-11-04T12:38:32Z (approved at Checkpoint 4, 2026-11-05T06:25:09Z)
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| 007-weighing-session | 001-start-or-resume-session, 002-select-scale-automatically, 003-evaluate-weight-against-tolerance, 013-station-status-aggregation | ddd-construction-bolt |
+| 010-weighing-session | 004-tare-and-retare-component, 005-verify-dyestuff-by-scan, 006-confirm-component-weighing, 007-progress-components-and-quit | ddd-construction-bolt |
+| 012-weighing-session | 008-detect-overshoot-and-surplus, 009-supervisor-override | ddd-construction-bolt |
+| 014-weighing-session | 010-complete-batch, 011-write-back-consumption-with-retry, 012-batch-weighing-history-and-audit | ddd-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| 007-weighing-session | 001, 002, 003, 013 | ✅ complete | 2026-11-10T12:23:55Z |
+| 010-weighing-session | 004, 005, 006, 007 | [ ] planned | - |
+| 012-weighing-session | 008, 009 | [ ] planned | - |
+| 014-weighing-session | 010, 011, 012 | [ ] planned | - |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-11-10T11:41:28Z | 007-weighing-session | started | Stage 1: Domain Model (Workbook Steps 21-22, server side: session, scale selection, tolerance, station status) |
+| 2026-11-10T11:42:50Z | 007-weighing-session | artifact | ddd-01-domain-model.md written (WeighingSession aggregate, scale selection, evaluation rules, station status; 6 decisions for review); awaiting Stage 1 checkpoint |
+| 2026-11-10T11:43:21Z | 007-weighing-session | stage-complete | Domain model approved by human (decisions 1-6); Stage 2: Technical Design started |
+| 2026-11-10T11:45:15Z | 007-weighing-session | artifact | ddd-02-technical-design.md written (module weighing, /api/station sessions + live + status + operators, 4 tables, 7 decisions incl. 2 ADR candidates); awaiting Stage 2 checkpoint |
+| 2026-11-10T11:45:51Z | 007-weighing-session | stage-complete | Technical design approved by human (decisions 1-7); Stage 3: ADR Analysis started |
+| 2026-11-10T11:47:16Z | 007-weighing-session | artifact | ADR-001 live view offline state, ADR-002 one open session per batch, ADR-003 recipe snapshot at session start (all accepted, chosen by human: "All three"); decision-index.md created; awaiting Stage 3 checkpoint |
+| 2026-11-10T11:47:48Z | 007-weighing-session | stage-complete | ADRs approved by human; Stage 4: Implement started |
+| 2026-11-10T12:03:10Z | 007-weighing-session | artifact | weighing module, migration 20261110114832_weighingms_sessions, operator seed; implementation-walkthrough.md (5 deviations, 1 finding: 93.4 g zone NEAR per D-05); npm run check green (508 server tests); evidence STEP-21-22-session-api.txt; awaiting human check of Implement |
+| 2026-11-10T12:04:02Z | 007-weighing-session | stage-complete | Implement approved by human; Stage 5: Test started |
+| 2026-11-10T12:12:00Z | 007-weighing-session | artifact | ddd-03-test-report.md: 519 server + 2 client tests green, coverage 99.92% lines (weighing domain 100%); review tests added (config, insert-only audit, NFR-2 start, repository error mapping); evidence STEP-22-tolerance-tests.txt; awaiting Stage 5 checkpoint |
+| 2026-11-10T12:23:55Z | 007-weighing-session | completed | Test approved by human; bolt-complete.cjs: bolt complete, stories 001, 002, 003, 013 complete; unit 004 stays in progress (bolts 010, 012, 014 remain) |
+
+## Execution Summary
+
+| Metric | Value |
+|--------|-------|
+| Original bolts planned | 4 |
+| Current bolt count | 4 |
+| Bolts completed | 1 |
+| Bolts in progress | 0 |
+| Bolts remaining | 3 |
+| Replanning events | 0 |
+
+## Notes
+
+Core domain unit. Bolt 007 serves Workbook Steps 21-22 server side; the Weigh screen follows in bolt 009.

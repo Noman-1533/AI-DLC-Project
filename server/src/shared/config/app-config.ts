@@ -14,6 +14,8 @@ export interface AppEnv {
   PRINTER_BASE_URL: string;
   PRINTER_TIMEOUT_MS: number;
   STATION_ID: string;
+  SCALE_THRESHOLD_MG: number;
+  STATION_STATUS_TIMEOUT_MS: number;
 }
 
 /** Used by `ConfigModule.forRoot({ validate })`: fails fast at boot on a bad environment. */
@@ -32,6 +34,11 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     PRINTER_BASE_URL: optionalString(raw.PRINTER_BASE_URL) ?? `http://localhost:${port}/api`,
     PRINTER_TIMEOUT_MS: toPositiveInt(raw.PRINTER_TIMEOUT_MS ?? '2000', 'PRINTER_TIMEOUT_MS'),
     STATION_ID: optionalString(raw.STATION_ID) ?? 'STN-01',
+    SCALE_THRESHOLD_MG: toPositiveInt(raw.SCALE_THRESHOLD_MG ?? '2000000', 'SCALE_THRESHOLD_MG'),
+    STATION_STATUS_TIMEOUT_MS: toPositiveInt(
+      raw.STATION_STATUS_TIMEOUT_MS ?? '1500',
+      'STATION_STATUS_TIMEOUT_MS',
+    ),
   };
 }
 
@@ -71,6 +78,14 @@ export class AppConfig {
   }
   get stationId(): string {
     return this.config.get('STATION_ID', { infer: true });
+  }
+  /** D-01 / NFR-15: targets up to this go to the precision scale, above it to the floor scale. */
+  get scaleThresholdMg(): number {
+    return this.config.get('SCALE_THRESHOLD_MG', { infer: true });
+  }
+  /** Story 013: each station-status check gives up after this long. */
+  get stationStatusTimeoutMs(): number {
+    return this.config.get('STATION_STATUS_TIMEOUT_MS', { infer: true });
   }
 }
 

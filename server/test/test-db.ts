@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { loadContainerMaster } from '../src/modules/batches/infrastructure/container-master.loader';
 import { loadScenario } from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
+import { loadOperatorMaster } from '../src/modules/weighing/infrastructure/operator-master.loader';
 import { readScenario, TrainingScenario } from '../src/shared/training-scenario/training-scenario';
 
 /** Runs `fn` with a Prisma client on `weighingms_test` (refuses any other database). */
@@ -36,4 +37,56 @@ export async function countPostings(batchId: string): Promise<{ postings: number
     postings: await prisma.orgatexConsumptionPosting.count({ where: { batchId } }),
     lines: await prisma.orgatexConsumptionLine.count({ where: { posting: { batchId } } }),
   }));
+}
+
+/**
+ * Empties the weighing-session tables (sessions, components, audit events) and reloads the seeded
+ * operators, so every API test starts with no sessions. Test database only.
+ */
+export async function resetWeighingSessions(): Promise<void> {
+  await withTestPrisma(async (prisma) => {
+    await prisma.weighingSession.deleteMany(); // components and events cascade
+    await prisma.operator.deleteMany({ where: { operatorId: { not: 'OP-01' } } });
+    await loadOperatorMaster(prisma, readScenario());
+  });
+}
+
+/** Adds a test-only operator (model decision 1: the training seed has only R. Karim). */
+export async function addTestOperator(operatorId: string, name: string): Promise<void> {
+  await withTestPrisma(async (prisma) => {
+    await prisma.operator.create({ data: { operatorId, name, shift: 'Shift B' } });
+  });
+}
+
+/** Marks session components CONFIRMED directly (model decision 5: confirm arrives in bolt 010). */
+export async function confirmComponents(sessionId: string, seqs: number[]): Promise<void> {
+  await withTestPrisma(async (prisma) => {
+    await prisma.sessionComponent.updateMany({
+      where: { sessionId, seq: { in: seqs } },
+      data: { state: 'CONFIRMED' },
+    });
+  });
+}
+
+/** Sets a session's status directly (COMPLETE arrives in bolt 014). */
+export async function setSessionStatus(
+  sessionId: string,
+  status: 'ACTIVE' | 'COMPLETE',
+): Promise<void> {
+  await withTestPrisma(async (prisma) => {
+    await prisma.weighingSession.update({ where: { sessionId }, data: { status } });
+  });
+}
+
+/** A session's audit events, oldest first (event type and operator). */
+export async function listAuditEvents(
+  sessionId: string,
+): Promise<{ type: string; operatorId: string; payload: unknown }[]> {
+  return withTestPrisma((prisma) =>
+    prisma.auditEvent.findMany({
+      where: { sessionId },
+      orderBy: { at: 'asc' },
+      select: { type: true, operatorId: true, payload: true },
+    }),
+  );
 }

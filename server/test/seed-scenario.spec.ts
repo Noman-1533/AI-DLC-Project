@@ -110,6 +110,38 @@ describe('training-scenario.json (DB-2 single source)', () => {
       s.weighingms.containerAssignments[0].containerId = 'Z-99';
       expect(() => assertValidScenario(s)).toThrow(/unknown container Z-99/);
     });
+
+    it('a duplicate operator id', () => {
+      const s = base();
+      s.weighingms.operators.push({ ...s.weighingms.operators[0], isDefault: false });
+      expect(() => assertValidScenario(s)).toThrow(/Duplicate operatorId OP-01/);
+    });
+
+    it('an operator without a name or shift', () => {
+      const s = base();
+      s.weighingms.operators[0].shift = ' ';
+      expect(() => assertValidScenario(s)).toThrow(/OP-01: name and shift are required/);
+    });
+
+    it('no default operator, or two', () => {
+      const none = base();
+      none.weighingms.operators[0].isDefault = false;
+      expect(() => assertValidScenario(none)).toThrow(/Exactly one operator must be the default/);
+      const two = base();
+      two.weighingms.operators.push({
+        operatorId: 'OP-02',
+        name: 'X',
+        shift: 'Y',
+        isDefault: true,
+      });
+      expect(() => assertValidScenario(two)).toThrow(/Exactly one operator must be the default/);
+    });
+  });
+
+  it('seeds only the operator the requirements name: R. Karim · Shift A, the default (D-12)', () => {
+    expect(scenario.weighingms.operators).toEqual([
+      { operatorId: 'OP-01', name: 'R. Karim', shift: 'Shift A', isDefault: true },
+    ]);
   });
 
   it('assigns the B-24187 containers of the scenario table, and the same to B-24188 (plan decision 4)', () => {

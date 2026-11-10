@@ -1,0 +1,147 @@
+WORKBOOK STEPS 21-22 (server side) - WeighingMS weighing session API (bolt 007-weighing-session)
+Live run against npm run dev. Weights are set with the training-only /api/_sim/scales/... controls.
+Confirm (and so progression to Yellow RGB / Sodium Sulphate) arrives in bolt 010: those Workbook
+values are proven by the automated tests (STEP-22-tolerance-tests.txt, Test stage).
+Captured 2026-11-10T12:01:21Z
+
+== 1. Operator picker (story 001 AC1) ==
+$ curl http://localhost:3000/api/station/operators
+HTTP 200
+{
+  "items": [
+    {
+      "operatorId": "OP-01",
+      "name": "R. Karim",
+      "shift": "Shift A",
+      "isDefault": true
+    }
+  ]
+}
+
+== 2. Start B-24187 as R. Karim (story 001 AC2, story 002): one scale per component ==
+$ curl -X POST http://localhost:3000/api/station/sessions -d '{"batchId":"B-24187","operatorId":"OP-01"}'
+HTTP 201
+{
+  "sessionId": "d7b2fe73-f9d3-48f2-a506-825b9f7e0c32",
+  "batchId": "B-24187",
+  "status": "ACTIVE",
+  "isResume": false,
+  "batch": {
+    "batchId": "B-24187",
+    "orderNo": "SO-9931",
+    "machine": "JET-04",
+    "shade": "Teal 4C"
+  },
+  "operator": {
+    "operatorId": "OP-01",
+    "name": "R. Karim",
+    "shift": "Shift A"
+  },
+  "startedAt": "2026-11-10T12:01:21.576Z",
+  "activeSeq": 1,
+  "components": [
+    "1 ACTIVE  DYE-1180 Remazol Brill. Blue RSPL · 1240000 mg ± 6000 · LOT 2026-0341 · C-09 214000 mg · scale-3kg \"3 kg precision\" (g)",
+    "2 PENDING DYE-2204 Remazol Red RB · 386000 mg ± 2000 · LOT 2026-0298 · C-11 214000 mg · scale-3kg \"3 kg precision\" (g)",
+    "3 PENDING DYE-4471 Remazol Yellow RGB · 94000 mg ± 500 · LOT 2026-0387 · C-12 214000 mg · scale-3kg \"3 kg precision\" (g)",
+    "4 PENDING AUX-0101 Sodium Sulphate · 24000000 mg ± 120000 · LOT 2026-0112 · D-03 1850000 mg · scale-32kg \"32 kg floor\" (kg)",
+    "5 PENDING AUX-0107 Soda Ash · 9600000 mg ± 48000 · LOT 2026-0155 · D-05 1850000 mg · scale-32kg \"32 kg floor\" (kg)"
+  ]
+}
+
+== 3. Selecting B-24187 again resumes the same session (200) ==
+$ curl -X POST http://localhost:3000/api/station/sessions -d '{"batchId":"B-24187","operatorId":"OP-01"}'
+HTTP 200
+{
+  "sessionId": "d7b2fe73-f9d3-48f2-a506-825b9f7e0c32",
+  "sameSession": true,
+  "isResume": true,
+  "activeSeq": 1
+}
+
+== 4. Live evaluation of the active component, Blue RSPL 1 240 000 ± 6 000 mg on scale-3kg (story 003) ==
+$ curl http://localhost:3000/api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live
+HTTP 200
+reading 600000 mg on scale-3kg (3 kg precision, online true)
+→ zone UNDER · remaining 640000 mg · bar max 1653333 mg · fill 600000 mg · band 1234000-1246000 mg · surplus 0 mg · canConfirm false · blockedBy UNDER_TOLERANCE
+
+$ curl http://localhost:3000/api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live
+HTTP 200
+reading 1116000 mg on scale-3kg (3 kg precision, online true)
+→ zone NEAR · remaining 124000 mg · bar max 1653333 mg · fill 1116000 mg · band 1234000-1246000 mg · surplus 0 mg · canConfirm false · blockedBy UNDER_TOLERANCE
+
+$ curl http://localhost:3000/api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live
+HTTP 200
+reading 1233900 mg on scale-3kg (3 kg precision, online true)
+→ zone NEAR · remaining 6100 mg · bar max 1653333 mg · fill 1233900 mg · band 1234000-1246000 mg · surplus 0 mg · canConfirm false · blockedBy UNDER_TOLERANCE
+
+$ curl http://localhost:3000/api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live
+HTTP 200
+reading 1234000 mg on scale-3kg (3 kg precision, online true)
+→ zone OK · remaining 6000 mg · bar max 1653333 mg · fill 1234000 mg · band 1234000-1246000 mg · surplus 0 mg · canConfirm true · blockedBy null
+
+$ curl http://localhost:3000/api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live
+HTTP 200
+reading 1240000 mg on scale-3kg (3 kg precision, online true)
+→ zone OK · remaining 0 mg · bar max 1653333 mg · fill 1240000 mg · band 1234000-1246000 mg · surplus 0 mg · canConfirm true · blockedBy null
+
+$ curl http://localhost:3000/api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live
+HTTP 200
+reading 1246000 mg on scale-3kg (3 kg precision, online true)
+→ zone OK · remaining 0 mg · bar max 1653333 mg · fill 1246000 mg · band 1234000-1246000 mg · surplus 0 mg · canConfirm true · blockedBy null
+
+$ curl http://localhost:3000/api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live
+HTTP 200
+reading 1246100 mg on scale-3kg (3 kg precision, online true)
+→ zone OVER · remaining 0 mg · bar max 1653333 mg · fill 1246100 mg · band 1234000-1246000 mg · surplus 6100 mg · canConfirm false · blockedBy OVER_TOLERANCE
+
+== 5. Selected scale offline → 200 with the offline state, no fallback (ADR-001) ==
+$ curl http://localhost:3000/api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live
+HTTP 200
+reading none on scale-3kg (3 kg precision, online false, SCALE_UNAVAILABLE)
+→ zone null · remaining 1240000 mg · bar max 1653333 mg · fill 0 mg · band 1234000-1246000 mg · surplus 0 mg · canConfirm false · blockedBy SCALE_OFFLINE
+
+== 6. Station status: scale-3kg offline (fault still on), then only the printer offline (story 013) ==
+$ curl http://localhost:3000/api/station/status
+HTTP 200
+scale3kg  offline SCALE_UNAVAILABLE
+scale32kg online
+scanner   online
+printer   online
+orgatex   online
+
+(scale-3kg restored; printer fault on)
+$ curl http://localhost:3000/api/station/status
+HTTP 200
+scale3kg  online
+scale32kg online
+scanner   online
+printer   offline PRINTER_UNAVAILABLE
+orgatex   online
+
+== 7. Refusals ==
+$ curl -X POST http://localhost:3000/api/station/sessions -d '{"batchId":"B-24190","operatorId":"OP-01"}'
+HTTP 409
+{
+  "error": {
+    "code": "BATCH_NOT_RELEASED",
+    "message": "Batch not released",
+    "details": {
+      "batchId": "B-24190",
+      "status": "QUEUED"
+    }
+  }
+}
+
+$ curl -X POST http://localhost:3000/api/station/sessions -d '{"batchId":"B-24187","operatorId":"OP-99"}'
+HTTP 404
+{
+  "error": {
+    "code": "OPERATOR_NOT_FOUND",
+    "message": "Operator OP-99 not found",
+    "details": {
+      "operatorId": "OP-99"
+    }
+  }
+}
+
+(training reset afterwards: faults cleared, scales back to 0 g, B-24187 RELEASED)

@@ -260,15 +260,26 @@ describe('Station batch API through the real Dummy OrgaTEX (unit 003, WB-19 serv
     const { body } = await http().get('/api/docs-json').expect(200);
     const paths = body.paths as Record<string, Record<string, { tags?: string[] }>>;
     const station = Object.entries(paths).filter(([p]) => p.startsWith('/api/station/'));
-    expect(station.map(([p, ops]) => `${Object.keys(ops).join(',')} ${p}`).sort()).toEqual([
+    const batchRoutes = station
+      .flatMap(([p, ops]) =>
+        Object.entries(ops)
+          .filter(([, op]) => op.tags?.includes('Station: batches'))
+          .map(([method]) => `${method} ${p}`),
+      )
+      .sort();
+    expect(batchRoutes).toEqual([
       'get /api/station/batches',
       'get /api/station/batches/{batchId}/recipe',
       'get /api/station/containers',
       'post /api/station/batches/{batchId}/select',
     ]);
-    for (const [, ops] of station) {
-      for (const op of Object.values(ops)) expect(op.tags).toEqual(['Station: batches']);
-    }
+    // C-01 across the whole station API (later units included): nothing edits or deletes a recipe.
+    const writes = station.flatMap(([p, ops]) =>
+      Object.keys(ops)
+        .filter((m) => ['put', 'patch', 'delete'].includes(m) || (m === 'post' && /recipe/.test(p)))
+        .map((m) => `${m} ${p}`),
+    );
+    expect(writes).toEqual([]);
     await http().put('/api/station/batches/B-24187/recipe').send({}).expect(404);
   });
 });

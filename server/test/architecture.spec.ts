@@ -88,6 +88,45 @@ describe('architecture boundaries', () => {
     ).toEqual([]);
   });
 
+  it('the weighing module reaches other contexts only through ports and the batch service', () => {
+    const weighing = files.filter((f) => f.path.startsWith('modules/weighing/'));
+    expect(weighing.length).toBeGreaterThan(0);
+    const imports = weighing.flatMap((f) =>
+      [...f.code.matchAll(/from '([^']*)'/g)].map((m) => ({ path: f.path, from: m[1] })),
+    );
+    const gatewayPort = /(orgatex|scale|scanner|printer)-gateway\/\1(\.gateway|-gateway\.module)$/;
+    const offenders = imports.filter(
+      (i) =>
+        /dummy-|adapter/.test(i.from) ||
+        (/-gateway\//.test(i.from) && !gatewayPort.test(i.from)) ||
+        (i.from.includes('batches/') &&
+          !/batches\/(batches\.module|application\/station-batch\.service)$/.test(i.from)),
+    );
+    expect(offenders).toEqual([]);
+    expect(
+      weighing.filter((f) =>
+        /orgatex(Batch|RecipeComponent|Consumption)|prisma\.container/.test(f.code),
+      ),
+    ).toEqual([]);
+  });
+
+  it('the weighing domain is pure: no NestJS, Prisma or generated-client imports', () => {
+    const domain = files.filter((f) => f.path.startsWith('modules/weighing/domain/'));
+    expect(domain.length).toBeGreaterThanOrEqual(3);
+    expect(
+      domain
+        .filter((f) => /from '(@nestjs|@prisma|[^']*generated\/)/.test(f.code))
+        .map((f) => f.path),
+    ).toEqual([]);
+  });
+
+  it('audit events are insert-only: no code updates or deletes them (NFR-7)', () => {
+    const offenders = files
+      .filter((f) => /\.auditEvent\.(update|updateMany|upsert|delete|deleteMany)\b/.test(f.code))
+      .map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
   it('the OrgaTEX gateway never uses the database (it talks HTTP only)', () => {
     const offenders = files
       .filter((f) => f.path.startsWith('modules/orgatex-gateway/'))

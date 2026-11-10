@@ -58,9 +58,10 @@ WeighingMS persists data in **PostgreSQL 16** running locally in **Docker**, acc
    - Conversion to display units (g / kg) happens only at the presentation boundary.
    - `NUMERIC`/Prisma `Decimal` deliberately not used to avoid Decimal-object arithmetic throughout the domain.
 2. **Confirmed records are immutable** (BRD DR-02). Weighing records, overrides and audit events are insert-only; corrections are new records referencing the original.
-3. **Snapshot on record.** Target and tolerance min/max are copied onto each weighing record at confirmation time (BRD §9.2 note, BR-14).
+3. **Snapshot on record.** Target and tolerance min/max are copied onto each weighing record at confirmation time (BRD §9.2 note, BR-14). The session itself copies its recipe lines (target, tolerance, lot, container, tare, selected scale) when it starts, and works only from that copy (ADR-003).
 4. **Timestamps** stored as `timestamptz`, UTC.
-5. **Identifiers:** OrgaTEX-sourced entities keep their business IDs (e.g. `B-24187`); WeighingMS-owned records use UUIDs.
+5. **Identifiers:** OrgaTEX-sourced entities keep their business IDs (e.g. `B-24187`); WeighingMS-owned records use UUIDs. Seeded reference data keeps readable ids (containers `C-09`, operators `OP-01`).
+6. **Constraints Prisma cannot express** (e.g. a partial unique index) are added as raw SQL in the migration, named in a comment on the Prisma model, and covered by a test that fails if they disappear (ADR-002: one ACTIVE session per batch).
 
 ## Decision Relationships
 

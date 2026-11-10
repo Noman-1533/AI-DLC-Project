@@ -46,6 +46,8 @@ Lightweight REST/JSON conventions for every WeighingMS HTTP API — both the tra
 | 409 | State conflict — `BATCH_NOT_RELEASED`, `BATCH_INCOMPLETE`, already completed |
 | 422 | Domain rule violation — `OUT_OF_TOLERANCE` |
 | 503 | Device / integration unavailable — `SCALE_UNAVAILABLE`, `SCANNER_UNAVAILABLE`, `ORGATEX_UNAVAILABLE`, `PRINTER_UNAVAILABLE` |
+
+**Exception (ADR-001):** a *polled read model* that carries a device state reports device availability in the body with `200` instead of `503` - today only `GET /api/station/sessions/{sessionId}/live` (`scale.online: false`, `canConfirm: false`, `blockedBy: SCALE_OFFLINE`). Actions (start, tare, confirm) keep `503`.
 | 500 | Unexpected error only |
 
 ## Error Response Format

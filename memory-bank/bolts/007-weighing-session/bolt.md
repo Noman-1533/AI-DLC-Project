@@ -3,19 +3,45 @@ id: 007-weighing-session
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
 type: ddd-construction-bolt
-status: planned
-stories: [001-start-or-resume-session, 002-select-scale-automatically, 003-evaluate-weight-against-tolerance, 013-station-status-aggregation]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 001-start-or-resume-session
+  - 002-select-scale-automatically
+  - 003-evaluate-weight-against-tolerance
+  - 013-station-status-aggregation
+created: '2026-11-04T12:38:32Z'
+started: '2026-11-10T11:41:28Z'
+completed: '2026-11-10T12:23:55Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [003-device-integration, 004-device-integration, 005-ticket-printing, 006-batch-recipe-management]
-enables_bolts: [008-weighing-station-ui, 009-weighing-station-ui, 010-weighing-session]
-requires_units: [002-device-integration, 003-batch-recipe-management]
+stages_completed:
+  - name: model
+    completed: '2026-11-10T11:43:21Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-11-10T11:45:51Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-11-10T11:47:48Z'
+    artifact: adr-001-live-view-offline-state.md, adr-002-one-open-session-per-batch.md, adr-003-recipe-snapshot-at-session-start.md
+  - name: implement
+    completed: '2026-11-10T12:04:02Z'
+    artifact: server/src/modules/weighing/, implementation-walkthrough.md
+  - name: test
+    completed: '2026-11-10T12:23:48Z'
+    artifact: ddd-03-test-report.md
+requires_bolts:
+  - 003-device-integration
+  - 004-device-integration
+  - 005-ticket-printing
+  - 006-batch-recipe-management
+enables_bolts:
+  - 008-weighing-station-ui
+  - 009-weighing-station-ui
+  - 010-weighing-session
+requires_units:
+  - 002-device-integration
+  - 003-batch-recipe-management
 blocks: true
-
 complexity:
   avg_complexity: 3
   avg_uncertainty: 1

@@ -150,3 +150,93 @@ model ContainerAssignment {
   @@map("container_assignment")
   @@schema("weighingms")
 }
+
+// ─── weighingms: weighing session (unit 004, bolt 007) ──────────────────────
+
+enum SessionStatus {
+  ACTIVE
+  COMPLETE
+
+  @@schema("weighingms")
+}
+
+enum ComponentState {
+  PENDING
+  ACTIVE
+  CONFIRMED
+
+  @@schema("weighingms")
+}
+
+/// Training-grade operator identity, chosen from this list at session start (D-12). Reference
+/// data loaded by `npm run db:seed` from the scenario's `weighingms.operators`.
+model Operator {
+  operatorId String            @id @map("operator_id")
+  name       String
+  shift      String
+  isDefault  Boolean           @default(false) @map("is_default")
+  sessions   WeighingSession[]
+
+  @@map("operator")
+  @@schema("weighingms")
+}
+
+/// One weighing of one batch. At most ONE ACTIVE session per batch: enforced by the partial
+/// unique index `weighing_session_one_active_per_batch` (raw SQL in the migration, ADR-002).
+/// The batch id is OrgaTEX's: no foreign key across schemas.
+model WeighingSession {
+  sessionId   String             @id @default(uuid()) @map("session_id") @db.Uuid
+  batchId     String             @map("batch_id")
+  operatorId  String             @map("operator_id")
+  operator    Operator           @relation(fields: [operatorId], references: [operatorId])
+  status      SessionStatus      @default(ACTIVE)
+  /// Batch header snapshot for the top bar (ADR-003).
+  orderNo     String             @map("order_no")
+  machine     String
+  shade       String
+  startedAt   DateTime           @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime?          @map("completed_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  components  SessionComponent[]
+  events      AuditEvent[]
+
+  @@index([batchId])
+  @@map("weighing_session")
+  @@schema("weighingms")
+}
+
+/// A recipe line copied into the session when it started (ADR-003), with its selected scale.
+model SessionComponent {
+  sessionId    String          @map("session_id") @db.Uuid
+  session      WeighingSession @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  seq          Int
+  dyestuffCode String          @map("dyestuff_code")
+  name         String
+  uom          String
+  lotNo        String          @map("lot_no")
+  containerId  String?         @map("container_id")
+  tareMg       Int?            @map("tare_mg")
+  targetMg     Int             @map("target_mg")
+  toleranceMg  Int             @map("tolerance_mg")
+  scaleId      String          @map("scale_id")
+  state        ComponentState
+
+  @@id([sessionId, seq])
+  @@map("session_component")
+  @@schema("weighingms")
+}
+
+/// Insert-only audit trail (NFR-7): the repository offers no update or delete.
+model AuditEvent {
+  eventId    String          @id @default(uuid()) @map("event_id") @db.Uuid
+  sessionId  String          @map("session_id") @db.Uuid
+  session    WeighingSession @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  type       String
+  operatorId String          @map("operator_id")
+  payload    Json
+  at         DateTime        @db.Timestamptz(3)
+
+  @@index([sessionId, at])
+  @@map("audit_event")
+  @@schema("weighingms")
+}
