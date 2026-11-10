@@ -51,7 +51,15 @@ describe('architecture boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
-  it.each(['scale-gateway', 'scanner-gateway'])(
+  it('nothing outside the printer dummy imports it, except app.module.ts', () => {
+    const offenders = files
+      .filter((f) => /from '[^']*dummy-printer\/[^']*'/.test(f.code))
+      .map((f) => f.path)
+      .filter((p) => !p.startsWith('modules/dummy-printer/') && p !== 'app.module.ts');
+    expect(offenders).toEqual([]);
+  });
+
+  it.each(['scale-gateway', 'scanner-gateway', 'printer-gateway'])(
     'the %s never uses the database (it talks HTTP only)',
     (gatewayModule) => {
       const offenders = files

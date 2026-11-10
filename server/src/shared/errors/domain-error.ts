@@ -14,6 +14,7 @@ export const ERROR_HTTP_STATUS = {
   ORGATEX_UNAVAILABLE: 503,
   SCALE_UNAVAILABLE: 503,
   SCANNER_UNAVAILABLE: 503,
+  PRINTER_UNAVAILABLE: 503,
 } as const satisfies Record<string, number>;
 
 export type ErrorCode = keyof typeof ERROR_HTTP_STATUS;

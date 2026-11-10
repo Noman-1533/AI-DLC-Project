@@ -11,6 +11,8 @@ export interface AppEnv {
   SCALE_TIMEOUT_MS: number;
   SCANNER_BASE_URL: string;
   SCANNER_TIMEOUT_MS: number;
+  PRINTER_BASE_URL: string;
+  PRINTER_TIMEOUT_MS: number;
   STATION_ID: string;
 }
 
@@ -27,6 +29,8 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     SCALE_TIMEOUT_MS: toPositiveInt(raw.SCALE_TIMEOUT_MS ?? '1000', 'SCALE_TIMEOUT_MS'),
     SCANNER_BASE_URL: optionalString(raw.SCANNER_BASE_URL) ?? `http://localhost:${port}/api`,
     SCANNER_TIMEOUT_MS: toPositiveInt(raw.SCANNER_TIMEOUT_MS ?? '1000', 'SCANNER_TIMEOUT_MS'),
+    PRINTER_BASE_URL: optionalString(raw.PRINTER_BASE_URL) ?? `http://localhost:${port}/api`,
+    PRINTER_TIMEOUT_MS: toPositiveInt(raw.PRINTER_TIMEOUT_MS ?? '2000', 'PRINTER_TIMEOUT_MS'),
     STATION_ID: optionalString(raw.STATION_ID) ?? 'STN-01',
   };
 }
@@ -58,6 +62,12 @@ export class AppConfig {
   }
   get scannerTimeoutMs(): number {
     return this.config.get('SCANNER_TIMEOUT_MS', { infer: true });
+  }
+  get printerBaseUrl(): string {
+    return this.config.get('PRINTER_BASE_URL', { infer: true });
+  }
+  get printerTimeoutMs(): number {
+    return this.config.get('PRINTER_TIMEOUT_MS', { infer: true });
   }
   get stationId(): string {
     return this.config.get('STATION_ID', { infer: true });

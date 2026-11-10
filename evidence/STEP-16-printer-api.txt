@@ -1,0 +1,66 @@
+WORKBOOK STEP 16 - Dummy integration layer: Dummy Printer and PRINTER_GATEWAY (bolt 005-ticket-printing)
+Training contract only - no claim about the real ticket printer (A-04).
+The ticket below is a hand-made print-ready sample; composing it from the records is story 005/001 (bolt 015).
+Captured 2026-11-10T10:46:05Z against npm run dev on http://localhost:3000
+
+== 1. Endpoints added in this bolt (Swagger /api/docs-json) ==
+POST  /api/tickets               Dummy Printer (training) - Print a ticket
+GET   /api/printer/status        Dummy Printer (training) - Printer status (online/offline)
+GET   /api/_sim/printer/jobs     Training only: simulation controls - TRAINING ONLY: print jobs received since the last reset
+GET   /api/_sim/printer/fault    Training only: simulation controls - TRAINING ONLY: read the printer fault switch
+POST  /api/_sim/printer/fault    Training only: simulation controls - TRAINING ONLY: make the printer unavailable, or restore it
+
+== 2. Print a ticket (AC1) and status (AC4) ==
+POST /api/_sim/reset
+  -> 200 {"reset":["orgatex","scales","scanner","printer"]}
+GET /api/printer/status
+  -> 200 {"online":true}
+POST /api/tickets {"batchId":"B-24187","header":"FCI DYEING — WEIGHING TICKET","lines":["Batch    B-24187","Order    SO-9931","Machine  JET-04","","TRAINING PRINT (layout composed in bolt 015)"],"barcode":{"symbology":"CODE128","data":"B-24187"}}
+  -> 201 {"ticketId":"TKT-000001","batchId":"B-24187","receivedAt":"2026-11-10T10:46:05.784Z","content":"FCI DYEING — WEIGHING TICKET\nBatch    B-24187\nOrder    SO-9931\nMachine  JET-04\n\nTRAINING PRINT (layout composed in bolt 015)\n[CODE 128: B-24187]\nB-24187"}
+  rendered preview:
+    | FCI DYEING — WEIGHING TICKET
+    | Batch    B-24187
+    | Order    SO-9931
+    | Machine  JET-04
+    | 
+    | TRAINING PRINT (layout composed in bolt 015)
+    | [CODE 128: B-24187]
+    | B-24187
+
+== 3. Printer fault (AC2) and Retry (AC3) ==
+POST /api/_sim/printer/fault {"unavailable":true}
+  -> 200 {"unavailable":true}
+GET /api/printer/status
+  -> 200 {"online":false}
+POST /api/tickets {"batchId":"B-24187","header":"FCI DYEING — WEIGHING TICKET","lines":["Batch    B-24187","Order    SO-9931","Machine  JET-04","","TRAINING PRINT (layout composed in bolt 015)"],"barcode":{"symbology":"CODE128","data":"B-24187"}}
+  -> 503 {"error":{"code":"PRINTER_UNAVAILABLE","message":"Printer is unavailable","details":{"reason":"unavailable"}}}
+  OrgaTEX is untouched by the printer fault:
+  GET /api/batches/B-24187 -> status RELEASED
+GET /api/_sim/orgatex/postings?batchId=B-24187
+  -> 200 {"items":[]}
+POST /api/_sim/printer/fault {"unavailable":false}
+  -> 200 {"unavailable":false}
+GET /api/printer/status
+  -> 200 {"online":true}
+  Retry:
+POST /api/tickets {"batchId":"B-24187","header":"FCI DYEING — WEIGHING TICKET","lines":["Batch    B-24187","Order    SO-9931","Machine  JET-04","","TRAINING PRINT (layout composed in bolt 015)"],"barcode":{"symbology":"CODE128","data":"B-24187"}}
+  -> 201 {"ticketId":"TKT-000002","batchId":"B-24187","receivedAt":"2026-11-10T10:46:05.820Z","content":"FCI DYEING — WEIGHING TICKET\nBatch    B-24187\nOrder    SO-9931\nMachine  JET-04\n\nTRAINING PRINT (layout composed in bolt 015)\n[CODE 128: B-24187]\nB-24187"}
+
+== 4. Stored print jobs (evidence, WB-27); printing twice made two jobs ==
+GET /api/_sim/printer/jobs -> 2 jobs: TKT-000001 B-24187 2026-11-10T10:46:05.784Z; TKT-000002 B-24187 2026-11-10T10:46:05.820Z
+
+== 5. Invalid ticket (edge cases) ==
+POST /api/tickets {"batchId":"B-24187","header":"FCI DYEING — WEIGHING TICKET","lines":[],"barcode":{"symbology":"CODE128","data":"B-24187"}}
+  -> 400 {"error":{"code":"VALIDATION_FAILED","message":"Request validation failed","details":{"fields":[{"field":"lines","constraints":["lines must contain at least 1 elements"]}]}}}
+POST /api/tickets {"batchId":"B-24187","header":"FCI DYEING — WEIGHING TICKET","lines":["Batch    B-24187","Order    SO-9931","Machine  JET-04","","TRAINING PRINT (layout composed in bolt 015)"],"barcode":{"symbology":"CODE128","data":"FÄRBE"}}
+  -> 400 {"error":{"code":"VALIDATION_FAILED","message":"Request validation failed","details":{"fields":[{"field":"barcode.data","constraints":["data must be 1-64 printable ASCII characters"]}]}}}
+
+== 6. Training reset ==
+POST /api/_sim/printer/fault {"unavailable":true}
+  -> 200 {"unavailable":true}
+POST /api/_sim/reset
+  -> 200 {"reset":["orgatex","scales","scanner","printer"]}
+GET /api/_sim/printer/fault
+  -> 200 {"unavailable":false}
+GET /api/_sim/printer/jobs
+  -> 200 {"items":[]}

@@ -44,9 +44,11 @@ npm run check   # Prettier check, ESLint (type-aware), TypeScript, Jest (server)
 |---|---|
 | `server/src/modules/dummy-orgatex` | **Training substitute** for OrgaTEX. The only owner of the `orgatex` schema. |
 | `server/src/modules/orgatex-gateway` | `ORGATEX_GATEWAY` port + `DummyOrgatexAdapter` (HTTP, SC-1) |
-| `server/src/modules/dummy-devices` | **Training substitute** for the station devices: the two dummy scales and the scanner (the printer joins in bolt 005) |
+| `server/src/modules/dummy-devices` | **Training substitute** for the station devices: the two dummy scales and the scanner |
 | `server/src/modules/scale-gateway` | `SCALE_GATEWAY` port + `DummyScaleAdapter` (HTTP, SC-1); a reading older than 2 s counts as offline |
 | `server/src/modules/scanner-gateway` | `SCANNER_GATEWAY` port + `DummyScannerAdapter` (scanner status over HTTP, SC-1) |
+| `server/src/modules/dummy-printer` | **Training substitute** for the ticket printer: `POST /api/tickets`, printer status; print jobs kept in memory |
+| `server/src/modules/printer-gateway` | `PRINTER_GATEWAY` port + `DummyPrinterAdapter` (HTTP, SC-1); a printer outage is `PRINTER_UNAVAILABLE`, a rejected ticket `VALIDATION_FAILED` |
 | `server/src/modules/training-sim` | **Training only:** `POST /api/_sim/reset`, which every dummy joins |
 | `server/src/shared` | Errors (`DomainError`, global filter), config, Prisma, the injectable clock, the scenario reader |
 | `server/prisma/seed/training-scenario.json` | **The single scenario source** (integer milligrams) |
@@ -59,7 +61,7 @@ production-path WeighingMS code never calls them (an architecture test enforces 
 
 | Endpoint | Effect |
 |---|---|
-| `POST /api/_sim/reset` | Restores the training scenario (seed reloaded, postings deleted, every fault cleared, every scale back to 0 g with no tare, scan log emptied) |
+| `POST /api/_sim/reset` | Restores the training scenario (seed reloaded, postings deleted, every fault cleared, every scale back to 0 g with no tare, scan log and print jobs emptied, ticket ids restart at `TKT-000001`) |
 | `POST /api/_sim/orgatex/fault` `{"unavailable": true}` | Every `/api/batches…` endpoint answers `503 ORGATEX_UNAVAILABLE`; `false` restores it |
 | `GET /api/_sim/orgatex/fault` | Current OrgaTEX fault state |
 | `GET /api/_sim/orgatex/postings?batchId=…` | Consumption postings the Dummy OrgaTEX received |
@@ -74,10 +76,17 @@ production-path WeighingMS code never calls them (an architecture test enforces 
 | `GET /api/_sim/scanner/scans` | Scans injected since the last reset |
 | `POST /api/_sim/scanner/fault` `{"offline": true}` | Scanner status reports offline and scans are refused; `false` restores it |
 | `GET /api/_sim/scanner/fault` | Current scanner fault state |
+| `POST /api/_sim/printer/fault` `{"unavailable": true}` | `POST /api/tickets` answers `503 PRINTER_UNAVAILABLE` and stores nothing; printer status reports offline; `false` restores it |
+| `GET /api/_sim/printer/fault` | Current printer fault state |
+| `GET /api/_sim/printer/jobs` | Print jobs received since the last reset (ticket id, batch, time, preview, the ticket as received) |
 
 The dummy scales are `scale-3kg` (precision, 100 mg steps) and `scale-32kg` (floor, 1 g steps). All weights are
 net integer milligrams; WeighingMS reads them through `GET /api/scales/{scaleId}/weight` and tares through
 `POST /api/scales/{scaleId}/tare`.
+
+The Dummy Printer takes a print-ready ticket on `POST /api/tickets` (`batchId`, `header`, up to 100 `lines` of
+80 characters, `barcode` `{"symbology": "CODE128", "data": "B-24187"}`) and answers `201` with the ticket id and a
+plain-text preview. Composing the ticket from the weighing records arrives in bolt 015.
 
 ## Notes
 

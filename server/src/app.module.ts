@@ -7,7 +7,9 @@ import { AppConfigModule } from './shared/config/config.module';
 import { PrismaModule } from './shared/prisma/prisma.module';
 import { DummyDevicesModule } from './modules/dummy-devices/dummy-devices.module';
 import { DummyOrgatexModule } from './modules/dummy-orgatex/dummy-orgatex.module';
+import { DummyPrinterModule } from './modules/dummy-printer/dummy-printer.module';
 import { OrgatexGatewayModule } from './modules/orgatex-gateway/orgatex-gateway.module';
+import { PrinterGatewayModule } from './modules/printer-gateway/printer-gateway.module';
 import { ScaleGatewayModule } from './modules/scale-gateway/scale-gateway.module';
 import { ScannerGatewayModule } from './modules/scanner-gateway/scanner-gateway.module';
 import { TrainingSimModule } from './modules/training-sim/training-sim.module';
@@ -29,10 +31,12 @@ function clientStaticModule(): DynamicModule[] {
     TrainingSimModule,
     DummyOrgatexModule,
     DummyDevicesModule,
+    DummyPrinterModule,
     // WeighingMS gateways (ports + adapter bindings).
     OrgatexGatewayModule,
     ScaleGatewayModule,
     ScannerGatewayModule,
+    PrinterGatewayModule,
     ...clientStaticModule(),
   ],
 })

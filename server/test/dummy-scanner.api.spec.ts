@@ -114,7 +114,7 @@ describe('Dummy Scanner (story 002/004, DB-3, DB-6)', () => {
     await scan({ code: 'B-24187' }).expect(201);
     await fault({ offline: true }).expect(200);
     const res = await http().post('/api/_sim/reset').expect(200);
-    expect(res.body).toEqual({ reset: ['orgatex', 'scales', 'scanner'] });
+    expect(res.body).toEqual({ reset: ['orgatex', 'scales', 'scanner', 'printer'] });
     expect(await status()).toEqual({ online: true, lastScan: null });
     expect((await http().get('/api/_sim/scanner/scans').expect(200)).body.items).toEqual([]);
   });
