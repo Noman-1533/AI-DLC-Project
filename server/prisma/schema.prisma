@@ -3,7 +3,7 @@
 // Two PostgreSQL schemas (data-stack standard):
 //   orgatex    - owned ONLY by the training Dummy OrgaTEX module (modules/dummy-orgatex).
 //                WeighingMS never reads it directly; it goes through ORGATEX_GATEWAY over HTTP.
-//   weighingms - WeighingMS's own records (models arrive with units 003/004).
+//   weighingms - WeighingMS's own records (container master from unit 003; sessions from 004).
 //
 // Quantities are integer milligrams (Int, `Mg` suffix). Timestamps are timestamptz (UTC).
 
@@ -114,4 +114,39 @@ model OrgatexConsumptionLine {
   @@id([postingId, seq])
   @@map("consumption_line")
   @@schema("orgatex")
+}
+
+// ─── weighingms schema (WeighingMS's own data) ──────────────────────────────
+
+// Container + tare master (unit 003, D-10). Seeded from the training scenario's `weighingms`
+// section; Q28-Q29 (container identity and tare) remain open with FCI.
+enum ScaleClass {
+  precision
+  floor
+
+  @@schema("weighingms")
+}
+
+model Container {
+  containerId String                @id @map("container_id")
+  tareMg      Int                   @map("tare_mg")
+  /// The class of scale the container is weighed on.
+  scaleClass  ScaleClass            @map("scale_class")
+  assignments ContainerAssignment[]
+
+  @@map("container")
+  @@schema("weighingms")
+}
+
+// Which container each recipe component (OrgaTEX batch + seq) is weighed into. The batch id is
+// OrgaTEX's: no foreign key across schemas (WeighingMS never reads `orgatex` directly).
+model ContainerAssignment {
+  batchId     String    @map("batch_id")
+  seq         Int
+  containerId String    @map("container_id")
+  container   Container @relation(fields: [containerId], references: [containerId])
+
+  @@id([batchId, seq])
+  @@map("container_assignment")
+  @@schema("weighingms")
 }

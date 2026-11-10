@@ -1,7 +1,23 @@
-# WB-18 API tests - Dummy OrgaTEX read contract (bolt 001-orgatex-integration)
-# Captured 2026-11-05T11:12:15Z against the built app (npm run build && npm start), seed loaded by npm run db:seed
+# WORKBOOK STEP 18 - Test the Dummy APIs (curl), before connecting the UI
+# Captured 2026-11-10T10:55:21Z against npm run dev on http://localhost:3000 (port 3000, from PORT in .env)
+# Training contracts only - no claim about the real OrgaTEX, scale, scanner or printer interfaces.
 
-$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches
+== 0. Start from the training scenario ==
+
+$ curl -X POST http://localhost:3000/api/_sim/reset
+{
+  "reset": [
+    "orgatex",
+    "scales",
+    "scanner",
+    "printer"
+  ]
+}
+HTTP 200  (expected 200: PASS)
+
+== 1. Dummy OrgaTEX - the three Workbook calls ==
+
+$ curl http://localhost:3000/api/batches
 {
   "items": [
     {
@@ -54,9 +70,9 @@ $ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches
     }
   ]
 }
-HTTP 200
+HTTP 200  (expected 200: PASS)
 
-$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-24187
+$ curl http://localhost:3000/api/batches/B-24187
 {
   "batchId": "B-24187",
   "orderNo": "SO-9931",
@@ -69,9 +85,9 @@ $ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-24187
   "releasedAt": "2026-11-05T06:12:00.000Z",
   "componentCount": 5
 }
-HTTP 200
+HTTP 200  (expected 200: PASS)
 
-$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-24187/recipe
+$ curl http://localhost:3000/api/batches/B-24187/recipe
 {
   "batchId": "B-24187",
   "shade": "Teal 4C",
@@ -128,9 +144,11 @@ $ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-24187/rec
     }
   ]
 }
-HTTP 200
+HTTP 200  (expected 200: PASS)
 
-$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-00000
+== 2. Dummy OrgaTEX - errors and write-back ==
+
+$ curl http://localhost:3000/api/batches/B-00000
 {
   "error": {
     "code": "BATCH_NOT_FOUND",
@@ -140,9 +158,9 @@ $ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/B-00000
     }
   }
 }
-HTTP 404
+HTTP 404  (expected 404: PASS)
 
-$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/b-24187/recipe
+$ curl http://localhost:3000/api/batches/b-24187/recipe
 {
   "error": {
     "code": "BATCH_NOT_FOUND",
@@ -152,9 +170,9 @@ $ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches/b-24187/rec
     }
   }
 }
-HTTP 404
+HTTP 404  (expected 404: PASS)
 
-$ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches?stationId=a%20b
+$ curl http://localhost:3000/api/batches?stationId=a%20b
 {
   "error": {
     "code": "VALIDATION_FAILED",
@@ -171,10 +189,249 @@ $ curl -s -w '\nHTTP %{http_code}' http://localhost:3000/api/batches?stationId=a
     }
   }
 }
-HTTP 400
+HTTP 400  (expected 400: PASS)
 
-$ curl -s -o /dev/null -w 'HTTP %{http_code} %{content_type}' http://localhost:3000/api/docs
-HTTP 200 text/html; charset=utf-8
+$ curl -X POST http://localhost:3000/api/batches/B-24187/status -H content-type: application/json -d {"status":"WEIGHING"}
+{
+  "batchId": "B-24187",
+  "orderNo": "SO-9931",
+  "machine": "JET-04",
+  "fabric": "100% CTN knit · 480 kg",
+  "fabricWeightMg": 480000000,
+  "shade": "Teal 4C",
+  "status": "WEIGHING",
+  "stationId": "STN-01",
+  "releasedAt": "2026-11-05T06:12:00.000Z",
+  "componentCount": 5
+}
+HTTP 200  (expected 200: PASS)
 
-$ curl -s -o /dev/null -w 'HTTP %{http_code} %{content_type}' http://localhost:3000/   (built UI served by NestJS)
-HTTP 200 text/html; charset=utf-8
+$ curl -X POST http://localhost:3000/api/batches/B-24190/status -H content-type: application/json -d {"status":"WEIGHING"}
+{
+  "error": {
+    "code": "BATCH_NOT_RELEASED",
+    "message": "Batch not released",
+    "details": {
+      "batchId": "B-24190",
+      "status": "QUEUED"
+    }
+  }
+}
+HTTP 409  (expected 409: PASS)
+
+$ curl -X POST http://localhost:3000/api/batches/B-24187/consumption -H content-type: application/json -H Idempotency-Key: SES-STEP18 -d {"sessionId":"SES-STEP18","operator":"R. Karim","completedAt":"2026-11-10T08:00:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}
+{
+  "postingId": "fff3363d-82fe-4e62-a0ec-37810b2615b7",
+  "batchId": "B-24187",
+  "receivedAt": "2026-11-10T10:55:24.922Z"
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl -X POST http://localhost:3000/api/batches/B-24187/consumption -H content-type: application/json -H Idempotency-Key: SES-STEP18 -d {"sessionId":"SES-STEP18","operator":"R. Karim","completedAt":"2026-11-10T08:00:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}
+{
+  "postingId": "fff3363d-82fe-4e62-a0ec-37810b2615b7",
+  "batchId": "B-24187",
+  "receivedAt": "2026-11-10T10:55:24.922Z"
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl -X POST http://localhost:3000/api/batches/B-24187/consumption -H content-type: application/json -d {"sessionId":"SES-STEP18","operator":"R. Karim","completedAt":"2026-11-10T08:00:00.000Z","lines":[{"seq":1,"dyestuffCode":"DYE-1180","lotNo":"2026-0341","targetMg":1240000,"actualMg":1240500,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":2,"dyestuffCode":"DYE-2204","lotNo":"2026-0298","targetMg":386000,"actualMg":386200,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":3,"dyestuffCode":"DYE-4471","lotNo":"2026-0387","targetMg":94000,"actualMg":94100,"uom":"g","scaleId":"scale-3kg","result":"IN_TOLERANCE"},{"seq":4,"dyestuffCode":"AUX-0101","lotNo":"2026-0112","targetMg":24000000,"actualMg":24010000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"},{"seq":5,"dyestuffCode":"AUX-0107","lotNo":"2026-0155","targetMg":9600000,"actualMg":9604000,"uom":"kg","scaleId":"scale-32kg","result":"IN_TOLERANCE"}]}
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Request validation failed",
+    "details": {
+      "fields": [
+        {
+          "field": "Idempotency-Key",
+          "constraints": [
+            "Idempotency-Key header must be 1-128 visible ASCII characters"
+          ]
+        }
+      ]
+    }
+  }
+}
+HTTP 400  (expected 400: PASS)
+
+== 3. Dummy Scale ==
+
+$ curl http://localhost:3000/api/scales
+{
+  "items": [
+    {
+      "scaleId": "scale-3kg",
+      "class": "precision",
+      "capacityMg": 3000000,
+      "resolutionMg": 100
+    },
+    {
+      "scaleId": "scale-32kg",
+      "class": "floor",
+      "capacityMg": 32000000,
+      "resolutionMg": 1000
+    }
+  ]
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl http://localhost:3000/api/scales/scale-3kg/status
+{
+  "scaleId": "scale-3kg",
+  "online": true,
+  "isStable": true
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl -X POST http://localhost:3000/api/_sim/scales/scale-3kg/set-weight -H content-type: application/json -d {"weightMg":214000}
+{
+  "scaleId": "scale-3kg",
+  "weightMg": 214000,
+  "isStable": true,
+  "isOverCapacity": false,
+  "timestamp": "2026-11-10T10:55:26.732Z"
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl http://localhost:3000/api/scales/scale-3kg/weight
+{
+  "scaleId": "scale-3kg",
+  "weightMg": 214000,
+  "isStable": true,
+  "isOverCapacity": false,
+  "timestamp": "2026-11-10T10:55:27.122Z"
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl -X POST http://localhost:3000/api/scales/scale-3kg/tare
+{
+  "scaleId": "scale-3kg",
+  "weightMg": 0,
+  "isStable": true,
+  "isOverCapacity": false,
+  "timestamp": "2026-11-10T10:55:27.515Z"
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl http://localhost:3000/api/scales/scale-32kg/weight
+{
+  "scaleId": "scale-32kg",
+  "weightMg": 0,
+  "isStable": true,
+  "isOverCapacity": false,
+  "timestamp": "2026-11-10T10:55:27.893Z"
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl http://localhost:3000/api/scales/scale-99/weight
+{
+  "error": {
+    "code": "SCALE_NOT_FOUND",
+    "message": "Scale scale-99 not found",
+    "details": {
+      "scaleId": "scale-99"
+    }
+  }
+}
+HTTP 404  (expected 404: PASS)
+
+== 4. Dummy Scanner ==
+
+$ curl http://localhost:3000/api/scanner/status
+{
+  "online": true,
+  "lastScan": null
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl -X POST http://localhost:3000/api/_sim/scanner/scan -H content-type: application/json -d {"code":"B-24187"}
+{
+  "code": "B-24187",
+  "scannedAt": "2026-11-10T10:55:28.974Z",
+  "delivery": "keyboard-wedge",
+  "keystrokes": "B-24187\n"
+}
+HTTP 201  (expected 201: PASS)
+
+$ curl -X POST http://localhost:3000/api/_sim/scanner/scan -H content-type: application/json -d {"code":""}
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Request validation failed",
+    "details": {
+      "fields": [
+        {
+          "field": "code",
+          "constraints": [
+            "code must be 1-64 characters with no spaces or control characters"
+          ]
+        }
+      ]
+    }
+  }
+}
+HTTP 400  (expected 400: PASS)
+
+== 5. Dummy Printer ==
+
+$ curl http://localhost:3000/api/printer/status
+{
+  "online": true
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl -X POST http://localhost:3000/api/tickets -H content-type: application/json -d {"batchId":"B-24187","header":"FCI DYEING - WEIGHING TICKET","lines":["Batch    B-24187","Order    SO-9931"],"barcode":{"symbology":"CODE128","data":"B-24187"}}
+{
+  "ticketId": "TKT-000001",
+  "batchId": "B-24187",
+  "receivedAt": "2026-11-10T10:55:30.023Z",
+  "content": "FCI DYEING - WEIGHING TICKET\nBatch    B-24187\nOrder    SO-9931\n[CODE 128: B-24187]\nB-24187"
+}
+HTTP 201  (expected 201: PASS)
+
+$ curl -X POST http://localhost:3000/api/tickets -H content-type: application/json -d {"batchId":"B-24187","header":"X","lines":[],"barcode":{"symbology":"CODE128","data":"B-24187"}}
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Request validation failed",
+    "details": {
+      "fields": [
+        {
+          "field": "lines",
+          "constraints": [
+            "lines must contain at least 1 elements"
+          ]
+        }
+      ]
+    }
+  }
+}
+HTTP 400  (expected 400: PASS)
+
+== 6. Training reset restores the scenario ==
+
+$ curl -X POST http://localhost:3000/api/_sim/reset
+{
+  "reset": [
+    "orgatex",
+    "scales",
+    "scanner",
+    "printer"
+  ]
+}
+HTTP 200  (expected 200: PASS)
+
+$ curl http://localhost:3000/api/batches/B-24187
+{
+  "batchId": "B-24187",
+  "orderNo": "SO-9931",
+  "machine": "JET-04",
+  "fabric": "100% CTN knit · 480 kg",
+  "fabricWeightMg": 480000000,
+  "shade": "Teal 4C",
+  "status": "RELEASED",
+  "stationId": "STN-01",
+  "releasedAt": "2026-11-05T06:12:00.000Z",
+  "componentCount": 5
+}
+HTTP 200  (expected 200: PASS)

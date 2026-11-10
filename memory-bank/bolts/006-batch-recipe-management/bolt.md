@@ -3,19 +3,33 @@ id: 006-batch-recipe-management
 unit: 003-batch-recipe-management
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [001-view-station-batch-queue, 002-select-released-batch, 003-load-recipe-with-lot-and-container]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 001-view-station-batch-queue
+  - 002-select-released-batch
+  - 003-load-recipe-with-lot-and-container
+created: '2026-11-04T12:38:32Z'
+started: '2026-11-10T10:58:50Z'
+completed: '2026-11-10T11:15:21Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [002-orgatex-integration]
-enables_bolts: [007-weighing-session, 008-weighing-station-ui]
-requires_units: [001-orgatex-integration]
+stages_completed:
+  - name: plan
+    completed: '2026-11-10T11:00:27Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-11-10T11:12:18Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-11-10T11:15:20Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 002-orgatex-integration
+enables_bolts:
+  - 007-weighing-session
+  - 008-weighing-station-ui
+requires_units:
+  - 001-orgatex-integration
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1

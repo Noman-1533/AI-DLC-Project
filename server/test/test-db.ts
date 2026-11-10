@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
+import { loadContainerMaster } from '../src/modules/batches/infrastructure/container-master.loader';
 import { loadScenario } from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
 import { readScenario, TrainingScenario } from '../src/shared/training-scenario/training-scenario';
 
@@ -20,6 +21,13 @@ export async function withTestPrisma<T>(fn: (prisma: PrismaClient) => Promise<T>
 /** Loads a scenario (default: the real seed file) into `weighingms_test`. */
 export async function seedTestDatabase(scenario: TrainingScenario = readScenario()): Promise<void> {
   await withTestPrisma((prisma) => loadScenario(prisma, scenario));
+}
+
+/** Loads the WeighingMS container master (default: from the real seed file) into `weighingms_test`. */
+export async function seedContainerMaster(
+  scenario: TrainingScenario = readScenario(),
+): Promise<void> {
+  await withTestPrisma((prisma) => loadContainerMaster(prisma, scenario));
 }
 
 /** DB assertion helper: stored consumption postings (and their lines) for one batch. */

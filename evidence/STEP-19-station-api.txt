@@ -1,0 +1,184 @@
+WORKBOOK STEP 19 (server side) - WeighingMS station API (bolt 006-batch-recipe-management)
+The Select-batch screen (bolt 008) calls only /api/station/...; the server reaches the Dummy OrgaTEX
+through ORGATEX_GATEWAY, making the Workbook calls GET /api/batches, /api/batches/B-24187 and its recipe.
+Gateway calls below are the debug lines the dev server logged for each request.
+Captured 2026-11-10T11:10:08Z against npm run dev on http://localhost:3000
+
+== 1. Queue (story 001): flags and receivedAt ==
+$ curl http://localhost:3000/api/station/batches
+HTTP 200
+{
+  "stationId": "STN-01",
+  "receivedAt": "2026-11-10T11:10:08.447Z",
+  "items": [
+    "B-24187 RELEASED sel=true res=false",
+    "B-24188 RELEASED sel=true res=false",
+    "B-24190 QUEUED sel=false res=false",
+    "B-24191 QUEUED sel=false res=false"
+  ]
+}
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches?stationId=STN-01 -> 200
+
+== 2. Select B-24187 (story 002): batch, recipe, then WEIGHING; header + recipe returned ==
+$ curl -X POST http://localhost:3000/api/station/batches/B-24187/select
+HTTP 200
+{
+  "batch": {
+    "batchId": "B-24187",
+    "orderNo": "SO-9931",
+    "machine": "JET-04",
+    "fabric": "100% CTN knit · 480 kg",
+    "shade": "Teal 4C",
+    "componentCount": 5,
+    "status": "WEIGHING",
+    "isSelectable": false,
+    "isResumable": true
+  },
+  "isResume": false,
+  "recipe": {
+    "batchId": "B-24187",
+    "shade": "Teal 4C",
+    "componentCount": 5,
+    "items": [
+      "1 DYE-1180 Remazol Brill. Blue RSPL · 1240000 mg ± 6000 · g · LOT 2026-0341 · CONTAINER C-09 · TARE 214000 mg",
+      "2 DYE-2204 Remazol Red RB · 386000 mg ± 2000 · g · LOT 2026-0298 · CONTAINER C-11 · TARE 214000 mg",
+      "3 DYE-4471 Remazol Yellow RGB · 94000 mg ± 500 · g · LOT 2026-0387 · CONTAINER C-12 · TARE 214000 mg",
+      "4 AUX-0101 Sodium Sulphate · 24000000 mg ± 120000 · kg · LOT 2026-0112 · CONTAINER D-03 · TARE 1850000 mg",
+      "5 AUX-0107 Soda Ash · 9600000 mg ± 48000 · kg · LOT 2026-0155 · CONTAINER D-05 · TARE 1850000 mg"
+    ]
+  }
+}
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches/B-24187 -> 200
+    GET /batches/B-24187/recipe -> 200
+    POST /batches/B-24187/status -> 200
+
+== 3. Queue now shows B-24187 WEIGHING; selecting again is a resume ==
+$ curl http://localhost:3000/api/station/batches
+HTTP 200
+{
+  "stationId": "STN-01",
+  "receivedAt": "2026-11-10T11:10:09.091Z",
+  "items": [
+    "B-24187 WEIGHING sel=false res=true",
+    "B-24188 RELEASED sel=true res=false",
+    "B-24190 QUEUED sel=false res=false",
+    "B-24191 QUEUED sel=false res=false"
+  ]
+}
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches?stationId=STN-01 -> 200
+
+$ curl -X POST http://localhost:3000/api/station/batches/B-24187/select
+HTTP 200
+{"batch":"B-24187 WEIGHING","isResume":true}
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches/B-24187 -> 200
+    GET /batches/B-24187/recipe -> 200
+
+== 4. Refused and unknown ==
+$ curl -X POST http://localhost:3000/api/station/batches/B-24190/select
+HTTP 409
+{
+  "error": {
+    "code": "BATCH_NOT_RELEASED",
+    "message": "Batch not released",
+    "details": {
+      "batchId": "B-24190",
+      "status": "QUEUED"
+    }
+  }
+}
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches/B-24190 -> 200
+
+$ curl -X POST http://localhost:3000/api/station/batches/B-99999/select
+HTTP 404
+{
+  "error": {
+    "code": "BATCH_NOT_FOUND",
+    "message": "Batch B-99999 not found",
+    "details": {
+      "batchId": "B-99999"
+    }
+  }
+}
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches/B-99999 -> 404
+
+== 5. Station recipe (story 003) and the container master ==
+$ curl http://localhost:3000/api/station/batches/B-24187/recipe
+HTTP 200
+shade Teal 4C, 5 components
+  1 DYE-1180 LOT 2026-0341 CONTAINER C-09 TARE 214000 mg flags []
+  2 DYE-2204 LOT 2026-0298 CONTAINER C-11 TARE 214000 mg flags []
+  3 DYE-4471 LOT 2026-0387 CONTAINER C-12 TARE 214000 mg flags []
+  4 AUX-0101 LOT 2026-0112 CONTAINER D-03 TARE 1850000 mg flags []
+  5 AUX-0107 LOT 2026-0155 CONTAINER D-05 TARE 1850000 mg flags []
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches/B-24187/recipe -> 200
+
+$ curl http://localhost:3000/api/station/batches/B-24190/recipe
+HTTP 200
+shade Navy 12, 7 components (QUEUED, no containers assigned)
+  1 DYE-3310 CONTAINER null TARE null flags ["CONTAINER_MISSING"]
+  2 DYE-3355 CONTAINER null TARE null flags ["CONTAINER_MISSING"]
+  3 DYE-2204 CONTAINER null TARE null flags ["CONTAINER_MISSING"]
+  4 DYE-4471 CONTAINER null TARE null flags ["CONTAINER_MISSING"]
+  5 AUX-0101 CONTAINER null TARE null flags ["CONTAINER_MISSING"]
+  6 AUX-0107 CONTAINER null TARE null flags ["CONTAINER_MISSING"]
+  7 AUX-0210 CONTAINER null TARE null flags ["CONTAINER_MISSING"]
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches/B-24190/recipe -> 200
+
+$ curl http://localhost:3000/api/station/containers
+HTTP 200
+{
+  "items": [
+    {
+      "containerId": "C-09",
+      "tareMg": 214000,
+      "scaleClass": "precision"
+    },
+    {
+      "containerId": "C-11",
+      "tareMg": 214000,
+      "scaleClass": "precision"
+    },
+    {
+      "containerId": "C-12",
+      "tareMg": 214000,
+      "scaleClass": "precision"
+    },
+    {
+      "containerId": "D-03",
+      "tareMg": 1850000,
+      "scaleClass": "floor"
+    },
+    {
+      "containerId": "D-05",
+      "tareMg": 1850000,
+      "scaleClass": "floor"
+    }
+  ]
+}
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: (no call)
+
+== 6. OrgaTEX unavailable: 503, no stale queue ==
+$ curl http://localhost:3000/api/station/batches
+HTTP 503
+{
+  "error": {
+    "code": "ORGATEX_UNAVAILABLE",
+    "message": "OrgaTEX is unavailable",
+    "details": {
+      "reason": "HTTP 503"
+    }
+  }
+}
+  server -> ORGATEX_GATEWAY -> Dummy OrgaTEX: 
+    GET /batches?stationId=STN-01 -> 503
+    OrgaTEX call failed: GET http://localhost:3000/api/batches?stationId=STN-01 - HTTP 503
+
+(training reset afterwards: B-24187 back to RELEASED)

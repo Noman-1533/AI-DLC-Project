@@ -70,6 +70,24 @@ describe('architecture boundaries', () => {
     },
   );
 
+  it('the batches module reaches OrgaTEX only through the ORGATEX_GATEWAY port, never an adapter', () => {
+    const batches = files.filter((f) => f.path.startsWith('modules/batches/'));
+    expect(batches.length).toBeGreaterThan(0);
+    const imports = batches.flatMap((f) =>
+      [...f.code.matchAll(/from '([^']*)'/g)].map((m) => ({ path: f.path, from: m[1] })),
+    );
+    const offenders = imports.filter(
+      (i) =>
+        /dummy-|adapter/.test(i.from) ||
+        (i.from.includes('orgatex-gateway/') &&
+          !/orgatex-gateway\/orgatex(\.gateway|-gateway\.module)$/.test(i.from)),
+    );
+    expect(offenders).toEqual([]);
+    expect(
+      batches.filter((f) => /orgatex(Batch|RecipeComponent|Consumption)/.test(f.code)),
+    ).toEqual([]);
+  });
+
   it('the OrgaTEX gateway never uses the database (it talks HTTP only)', () => {
     const offenders = files
       .filter((f) => f.path.startsWith('modules/orgatex-gateway/'))

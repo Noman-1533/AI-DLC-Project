@@ -80,5 +80,59 @@ describe('training-scenario.json (DB-2 single source)', () => {
       s.devices.scales[0].resolutionMg = 0;
       expect(() => assertValidScenario(s)).toThrow(/positive/);
     });
+
+    it('a duplicate container id', () => {
+      const s = base();
+      s.weighingms.containers[1].containerId = 'C-09';
+      expect(() => assertValidScenario(s)).toThrow(/Duplicate containerId/);
+    });
+
+    it('a fractional container tare', () => {
+      const s = base();
+      s.weighingms.containers[0].tareMg = 214000.5;
+      expect(() => assertValidScenario(s)).toThrow(/C-09.tareMg must be a non-negative integer/);
+    });
+
+    it('an unknown container scale class', () => {
+      const s = base();
+      (s.weighingms.containers[0] as { scaleClass: string }).scaleClass = 'bench';
+      expect(() => assertValidScenario(s)).toThrow(/scaleClass must be one of/);
+    });
+
+    it('a component assigned twice', () => {
+      const s = base();
+      s.weighingms.containerAssignments.push({ batchId: 'B-24187', seq: 1, containerId: 'C-11' });
+      expect(() => assertValidScenario(s)).toThrow(/Duplicate container assignment B-24187#1/);
+    });
+
+    it('an assignment to an unknown container', () => {
+      const s = base();
+      s.weighingms.containerAssignments[0].containerId = 'Z-99';
+      expect(() => assertValidScenario(s)).toThrow(/unknown container Z-99/);
+    });
+  });
+
+  it('assigns the B-24187 containers of the scenario table, and the same to B-24188 (plan decision 4)', () => {
+    const forBatch = (id: string) =>
+      scenario.weighingms.containerAssignments
+        .filter((a) => a.batchId === id)
+        .map((a) => [a.seq, a.containerId]);
+    const expected = [
+      [1, 'C-09'],
+      [2, 'C-11'],
+      [3, 'C-12'],
+      [4, 'D-03'],
+      [5, 'D-05'],
+    ];
+    expect(forBatch('B-24187')).toEqual(expected);
+    expect(forBatch('B-24188')).toEqual(expected);
+    expect(forBatch('B-24190')).toEqual([]);
+    expect(forBatch('B-24191')).toEqual([]);
+  });
+
+  it('accepts a scenario without the weighingms section (older files)', () => {
+    const s = structuredClone(scenario) as Partial<TrainingScenario>;
+    delete s.weighingms;
+    expect(() => assertValidScenario(s as TrainingScenario)).not.toThrow();
   });
 });

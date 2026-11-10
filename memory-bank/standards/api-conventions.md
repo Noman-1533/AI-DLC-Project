@@ -19,6 +19,7 @@ Lightweight REST/JSON conventions for every WeighingMS HTTP API — both the tra
 - Resources are plural nouns in kebab-case: `/api/batches`, `/api/scales`, `/api/tickets`.
 - Path parameters in camelCase: `/api/batches/:batchId/recipe`.
 - Actions that are not plain CRUD are sub-resources: `POST /api/scales/:scaleId/tare`, `POST /api/batches/:batchId/consumption`.
+- **WeighingMS's own station API** lives under **`/api/station/...`** (e.g. `GET /api/station/batches`, `POST /api/station/batches/:batchId/select`). The UI calls only these; `/api/batches…` is the Dummy OrgaTEX training contract, which WeighingMS reaches only through `ORGATEX_GATEWAY` (bolt 006, plan decision 1).
 
 ## Versioning
 

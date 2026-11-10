@@ -114,6 +114,8 @@ export class DummyOrgatexAdapter implements OrgatexGateway {
       throw this.unavailable(method, path, reason);
     }
 
+    // One debug line per OrgaTEX call: shows which /api/batches… calls a station request made.
+    this.logger.debug(`${method} ${path} -> ${response.status}`);
     if (!response.ok) {
       throw await this.toError(method, path, response, options.batchId);
     }

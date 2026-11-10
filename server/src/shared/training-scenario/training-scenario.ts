@@ -55,11 +55,31 @@ export interface ScenarioScale {
   resolutionMg: number;
 }
 
+/** A WeighingMS container from the container + tare master (unit 003, D-10). */
+export interface ScenarioContainer {
+  containerId: string;
+  tareMg: number;
+  /** The class of scale the container is weighed on. */
+  scaleClass: ScaleClass;
+}
+
+/** Which container one recipe component (OrgaTEX batch + seq) is weighed into. */
+export interface ScenarioContainerAssignment {
+  batchId: string;
+  seq: number;
+  containerId: string;
+}
+
 export interface TrainingScenario {
   scenario: string;
   version: number;
   orgatex: { batches: ScenarioBatch[] };
   devices: { scales: ScenarioScale[] };
+  /** WeighingMS-owned master data (not a dummy): containers and their assignments. */
+  weighingms: {
+    containers: ScenarioContainer[];
+    containerAssignments: ScenarioContainerAssignment[];
+  };
 }
 
 export function readScenario(file: string = SCENARIO_FILE): TrainingScenario {
@@ -93,6 +113,30 @@ export function assertValidScenario(scenario: TrainingScenario): void {
     assertIntMg(scale.resolutionMg, `${scale.scaleId}.resolutionMg`);
     if (scale.resolutionMg === 0 || scale.capacityMg === 0) {
       throw new Error(`${scale.scaleId}: capacity and resolution must be positive`);
+    }
+  }
+
+  const containerIds = new Set<string>();
+  for (const container of scenario.weighingms?.containers ?? []) {
+    if (containerIds.has(container.containerId)) {
+      throw new Error(`Duplicate containerId ${container.containerId}`);
+    }
+    containerIds.add(container.containerId);
+    assertIntMg(container.tareMg, `${container.containerId}.tareMg`);
+    if (!SCALE_CLASSES.includes(container.scaleClass)) {
+      throw new Error(
+        `${container.containerId}.scaleClass must be one of ${SCALE_CLASSES.join(', ')}`,
+      );
+    }
+  }
+
+  const assigned = new Set<string>();
+  for (const a of scenario.weighingms?.containerAssignments ?? []) {
+    const key = `${a.batchId}#${a.seq}`;
+    if (assigned.has(key)) throw new Error(`Duplicate container assignment ${key}`);
+    assigned.add(key);
+    if (!containerIds.has(a.containerId)) {
+      throw new Error(`${key}: unknown container ${a.containerId}`);
     }
   }
 }

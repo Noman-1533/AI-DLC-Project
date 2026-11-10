@@ -5,6 +5,7 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { ClockModule } from './shared/clock/clock.module';
 import { AppConfigModule } from './shared/config/config.module';
 import { PrismaModule } from './shared/prisma/prisma.module';
+import { BatchesModule } from './modules/batches/batches.module';
 import { DummyDevicesModule } from './modules/dummy-devices/dummy-devices.module';
 import { DummyOrgatexModule } from './modules/dummy-orgatex/dummy-orgatex.module';
 import { DummyPrinterModule } from './modules/dummy-printer/dummy-printer.module';
@@ -37,6 +38,8 @@ function clientStaticModule(): DynamicModule[] {
     ScaleGatewayModule,
     ScannerGatewayModule,
     PrinterGatewayModule,
+    // WeighingMS features (one module per unit).
+    BatchesModule,
     ...clientStaticModule(),
   ],
 })

@@ -286,5 +286,87 @@
         "resolutionMg": 1000
       }
     ]
+  },
+  "weighingms": {
+    "$comment": "WeighingMS-owned master data (unit 003, D-10). Container identity and tare are open with FCI (Q28-Q29); assignments are per recipe component (batch + seq).",
+    "containers": [
+      {
+        "containerId": "C-09",
+        "tareMg": 214000,
+        "scaleClass": "precision"
+      },
+      {
+        "containerId": "C-11",
+        "tareMg": 214000,
+        "scaleClass": "precision"
+      },
+      {
+        "containerId": "C-12",
+        "tareMg": 214000,
+        "scaleClass": "precision"
+      },
+      {
+        "containerId": "D-03",
+        "tareMg": 1850000,
+        "scaleClass": "floor"
+      },
+      {
+        "containerId": "D-05",
+        "tareMg": 1850000,
+        "scaleClass": "floor"
+      }
+    ],
+    "containerAssignments": [
+      {
+        "batchId": "B-24187",
+        "seq": 1,
+        "containerId": "C-09"
+      },
+      {
+        "batchId": "B-24187",
+        "seq": 2,
+        "containerId": "C-11"
+      },
+      {
+        "batchId": "B-24187",
+        "seq": 3,
+        "containerId": "C-12"
+      },
+      {
+        "batchId": "B-24187",
+        "seq": 4,
+        "containerId": "D-03"
+      },
+      {
+        "batchId": "B-24187",
+        "seq": 5,
+        "containerId": "D-05"
+      },
+      {
+        "batchId": "B-24188",
+        "seq": 1,
+        "containerId": "C-09"
+      },
+      {
+        "batchId": "B-24188",
+        "seq": 2,
+        "containerId": "C-11"
+      },
+      {
+        "batchId": "B-24188",
+        "seq": 3,
+        "containerId": "C-12"
+      },
+      {
+        "batchId": "B-24188",
+        "seq": 4,
+        "containerId": "D-03"
+      },
+      {
+        "batchId": "B-24188",
+        "seq": 5,
+        "containerId": "D-05"
+      }
+    ]
   }
 }

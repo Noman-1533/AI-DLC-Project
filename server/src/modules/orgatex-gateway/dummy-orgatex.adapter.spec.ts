@@ -39,6 +39,25 @@ describe('DummyOrgatexAdapter (mocked fetch)', () => {
     );
   });
 
+  it('logs one debug line per call: method, path and status only (no body or headers)', async () => {
+    const debug = jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
+    try {
+      fetchMock.mockResolvedValue(jsonResponse(200, { postingId: 'P-1', receivedAt: 'now' }));
+      await adapter.postConsumption('B-24187', 'SES-SECRET-KEY', {
+        sessionId: 'SES-1',
+        operator: 'R. Karim',
+      } as never);
+      fetchMock.mockResolvedValue(jsonResponse(404, {}));
+      await adapter.getBatch('B-0').catch(() => undefined);
+      expect(debug.mock.calls.map((c) => c[0])).toEqual([
+        'POST /batches/B-24187/consumption -> 200',
+        'GET /batches/B-0 -> 404',
+      ]);
+    } finally {
+      debug.mockRestore();
+    }
+  });
+
   it('URL-encodes the batch id', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { batchId: 'B 1' }));
     await adapter.getBatch('B 1');
