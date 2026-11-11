@@ -33,8 +33,23 @@ describe('client architecture (unit 006)', () => {
     expect(files.filter((f) => f.code.includes('__fixtures__')).map((f) => f.path)).toEqual([]);
   });
 
-  it('the HMI never calls the training controls /api/_sim', () => {
-    expect(files.filter((f) => f.code.includes('/_sim')).map((f) => f.path)).toEqual([]);
+  it('the training controls /api/_sim live only in api/sim.ts (story 007 AC7)', () => {
+    expect(files.filter((f) => /['"`]\/_sim/.test(f.code)).map((f) => f.path)).toEqual([
+      'api/sim.ts',
+    ]);
+  });
+
+  it('only the training panel imports api/sim: the HMI never drives the dummies', () => {
+    const importers = files
+      .filter((f) => /from '[./]*\/?(api\/)?sim'/.test(f.code) || f.code.includes("api/sim'"))
+      .map((f) => f.path);
+    expect(importers.every((p) => p.startsWith('features/simulation/'))).toBe(true);
+    expect(importers).toContain('features/simulation/SimulationPanel.tsx');
+  });
+
+  it('no tolerance or zone rule in the UI: limits and zones only come from the server', () => {
+    const rule = /(targetMg|weightMg)\s*[-+]\s*\w*toleranceMg|['"]UNDER['"]\s*:|zoneOf\(/;
+    expect(files.filter((f) => rule.test(f.code)).map((f) => f.path)).toEqual([]);
   });
 
   it('holds no scenario data: batch ids, orders, machines, dyestuff codes come from the API (Rule 5)', () => {
@@ -43,7 +58,7 @@ describe('client architecture (unit 006)', () => {
   });
 
   it('operator-facing text lives in i18n/en.ts: no quoted words between JSX tags', () => {
-    const literalText = />\s*[A-Za-z][A-Za-z ,.'!?]{2,}\s*</;
+    const literalText = /(?<!=)>\s*[A-Za-z][A-Za-z ,.'!?]{2,}\s*</; // JSX text, not `=> T<`
     const offenders = files
       .filter((f) => f.path.endsWith('.tsx') && literalText.test(f.code))
       .map((f) => f.path);

@@ -45,7 +45,6 @@ button:focus-visible,
 .device {
   background: var(--hmi-bezel);
   padding: 16px;
-  min-height: 100vh;
 }
 .screen {
   background: var(--hmi-bg);
@@ -54,7 +53,7 @@ button:focus-visible,
   overflow: hidden;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
-  min-height: calc(100vh - 32px);
+  min-height: 660px;
   font-size: 15px;
 }
 
@@ -370,20 +369,403 @@ table.q tr.blocked td {
   margin-left: auto;
 }
 
-/* V2 placeholder (the Weigh screen is bolt 009) */
+/* V2 Weigh (story 003; prototype values) */
+.stage {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  min-height: 520px;
+}
+@media (max-width: 860px) {
+  .stage {
+    grid-template-columns: 1fr;
+  }
+}
+.rail {
+  border-right: 1px solid var(--hmi-line);
+  background: #151a22;
+  display: flex;
+  flex-direction: column;
+}
+.rail-head {
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid var(--hmi-line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rail-head .t {
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+.rail-head .v {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 600;
+}
+.rail-head .m {
+  font-size: 12px;
+  color: var(--hmi-muted);
+}
+.comps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.comp {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  gap: 11px;
+  align-items: center;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--hmi-line);
+  border-left: 3px solid transparent;
+}
+.comp[data-state='active'] {
+  background: var(--hmi-panel-2);
+  border-left-color: var(--warn);
+}
+.comp[data-state='confirmed'] {
+  opacity: 0.62;
+}
+.swatch {
+  width: 8px;
+  height: 30px;
+  border-radius: 1px;
+}
+.comp .nm {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.comp .sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--hmi-dim);
+  letter-spacing: 0.04em;
+}
+.comp .qty {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.comp .st {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-align: right;
+}
+.comp[data-state='confirmed'] .st {
+  color: var(--ok);
+}
+.comp[data-state='active'] .st {
+  color: var(--warn);
+}
+.comp[data-state='pending'] .st {
+  color: var(--hmi-dim);
+}
 .weigh {
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  align-items: flex-start;
+  gap: 18px;
 }
-.weigh h2 {
+.weigh-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.weigh-head .who {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.weigh-head .nm {
   margin: 0;
   font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
-.weigh .meta {
+.weigh-head .meta {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--hmi-muted);
+  letter-spacing: 0.04em;
+}
+.scale-badge {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 8px 13px;
+  border: 1px solid var(--steel);
+  border-radius: 3px;
+  background: rgba(91, 140, 196, 0.09);
+}
+.scale-badge .k {
+  font-size: 9.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--steel);
+  font-weight: 650;
+}
+.scale-badge .v {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+.scale-badge .auto {
+  font-size: 10px;
+  color: var(--hmi-dim);
+}
+.readout {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 1px;
+  background: var(--hmi-line);
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+}
+@media (max-width: 700px) {
+  .readout {
+    grid-template-columns: 1fr;
+  }
+}
+.cell {
+  background: var(--hmi-panel);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cell .k {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+.cell .v {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.cell.live .v {
+  font-size: 52px;
+}
+.cell.live .v.offline {
+  font-size: 30px;
+  color: var(--over);
+  line-height: 52px;
+}
+.cell .u {
+  font-size: 15px;
+  color: var(--hmi-muted);
+  font-weight: 400;
+}
+.cell.live[data-zone='under'] .v {
+  color: var(--hmi-ink);
+}
+.cell.live[data-zone='near'] .v {
+  color: var(--warn);
+}
+.cell.live[data-zone='ok'] .v {
+  color: var(--ok);
+}
+.cell.live[data-zone='over'] .v {
+  color: var(--over);
+}
+.bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bar {
+  position: relative;
+  height: 62px;
+  background: var(--hmi-panel);
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--steel);
+  transition:
+    width 0.09s linear,
+    background-color 0.18s ease;
+}
+.bar[data-zone='near'] .fill {
+  background: var(--warn);
+}
+.bar[data-zone='ok'] .fill {
+  background: var(--ok);
+}
+.bar[data-zone='over'] .fill {
+  background: var(--over);
+}
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(47, 191, 107, 0.16);
+  border-left: 1px solid rgba(47, 191, 107, 0.55);
+  border-right: 1px solid rgba(47, 191, 107, 0.55);
+}
+.target-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--hmi-ink);
+  opacity: 0.85;
+}
+.bar-caption {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--hmi-muted);
+  white-space: pre;
+}
+.status-line {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  padding: 9px 13px;
+  border-radius: 3px;
+  border: 1px solid var(--hmi-line);
+  background: var(--hmi-panel);
+  min-height: 40px;
+}
+.status-line[data-zone='ok'] {
+  color: var(--ok);
+  border-color: rgba(47, 191, 107, 0.45);
+}
+.status-line[data-zone='over'],
+.status-line[data-zone='offline'] {
+  color: var(--over);
+  border-color: rgba(232, 80, 58, 0.45);
+}
+.status-line[data-zone='near'] {
+  color: var(--warn);
+  border-color: rgba(240, 167, 38, 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.key.ghost {
+  background: transparent;
+}
+.key .fn {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--hmi-dim);
+  font-weight: 400;
+}
+.key.ok .fn {
+  color: rgba(7, 36, 15, 0.6);
+}
+.push-right {
+  margin-left: auto;
+}
+
+/* Training simulation panel (story 007): outside the device frame, visibly not the HMI */
+.sim-panel {
+  margin: 0 16px 16px;
+  padding: 14px 18px;
+  border: 1px dashed var(--warn);
+  border-radius: 3px;
+  background: #15181d;
+  color: var(--hmi-ink);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sim-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sim-head h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--warn);
+}
+.sim-head .sm {
+  color: var(--hmi-muted);
+  font-size: 12px;
+}
+.sim-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sim-row .label {
+  min-width: 120px;
+  color: var(--hmi-muted);
+  font-size: 12px;
+}
+.sim-btn {
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 7px 12px;
+  border-radius: 3px;
+  border: 1px solid var(--hmi-line);
+  background: var(--hmi-panel-2);
+  color: var(--hmi-ink);
+}
+.sim-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.sim-btn[aria-pressed='true'] {
+  border-color: var(--over);
+  color: var(--over);
+}
+.sim-panel input[type='text'] {
+  font: inherit;
+  font-family: var(--mono);
+  width: 110px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--hmi-line);
+  background: var(--hmi-bg);
+  color: var(--hmi-ink);
+}
+.sim-msg {
   font-family: var(--mono);
   font-size: 12px;
   color: var(--hmi-muted);
+}
+.sim-msg.error {
+  color: var(--over);
+}
+.sim-show {
+  margin: 0 16px 16px;
 }

@@ -1,0 +1,97 @@
+STEP 21 - Scale API (captured 2026-11-10T13:36:20.910Z, Remazol Brill. Blue RSPL on scale-3kg)
+
+Browser live polls in 1 s: 9 (average gap 114 ms)
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +0 ms
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +109 ms
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +219 ms
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +344 ms
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +454 ms
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +564 ms
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +673 ms
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +797 ms
+GET /api/station/sessions/d7b2fe73-f9d3-48f2-a506-825b9f7e0c32/live -> 200 +907 ms
+
+One live answer:
+{
+  "activeSeq": 1,
+  "scale": {
+    "scaleId": "scale-3kg",
+    "label": "3 kg precision",
+    "uom": "g",
+    "capacityMg": 3000000,
+    "online": true,
+    "errorCode": null
+  },
+  "reading": {
+    "weightMg": 1238600,
+    "stable": true,
+    "at": "2026-11-10T13:36:21.790Z"
+  },
+  "evaluation": {
+    "barMaxMg": 1653333,
+    "targetMg": 1240000,
+    "minMg": 1234000,
+    "maxMg": 1246000,
+    "zone": "OK",
+    "remainingMg": 1400,
+    "fillMg": 1238600,
+    "surplusMg": 0,
+    "canConfirm": true,
+    "blockedBy": null
+  }
+}
+
+Dummy Scale API GET /api/scales/scale-3kg/weight:
+{
+  "scaleId": "scale-3kg",
+  "weightMg": 638600,
+  "isStable": true,
+  "isOverCapacity": false,
+  "timestamp": "2026-11-10T13:36:24.613Z"
+}
+
+Training panel: POST /api/_sim/scales/scale-3kg/remove -> 200 {"weightMg":600000}
+Settled live answer: 638600 mg, zone UNDER, canConfirm false
+On screen: 638.6 g | DISPENSE — 601.4 g REMAINING
+
+Server log (LiveEvaluationService):
+11/10/2026, 7:36:22 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 754900 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 736800 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 721400 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 708500 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 694400 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 685700 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 678000 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 667700 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 660100 mg
+11/10/2026, 7:36:23 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 649900 mg
+11/10/2026, 7:36:24 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 642200 mg
+11/10/2026, 7:36:24 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 638600 mg
+11/10/2026, 7:36:24 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 638600 mg
+11/10/2026, 7:36:24 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 638600 mg
+11/10/2026, 7:36:24 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 638600 mg
+11/10/2026, 7:36:24 PM  d7b2fe73-f9d3-48f2-a506-825b9f7e0c32 seq 1 scale-3kg 638600 mg
+
+STEP 20 V2 text at 1238.6 g:
+Remazol Brill. Blue RSPL
+DYE-1180 · LOT 2026-0341 · CONTAINER C-09 · TARE 214.0 g
+SCALE SELECTED
+3 kg precision
+automatic
+WEIGHED NOW
+1238.6 g
+STILL TO WEIGH
+1.4 g
+TARGET
+1240.0 g
+0
+TOLERANCE ±6.0 g  (1234.0 – 1246.0)
+1653.3 g
+WITHIN TOLERANCE — PRESS OK TO CONFIRM
+OK · Confirm
+F1
+Re-tare
+F2
+Quit
+F4
+Supervisor override

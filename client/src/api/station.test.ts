@@ -34,4 +34,28 @@ describe('station API calls (Workbook Step 19: the screen gets its data from the
       operatorId: 'OP-01',
     });
   });
+
+  it('getSession → GET /station/sessions/{id}', async () => {
+    requestMock.mockResolvedValue({});
+    await station.getSession('s-1');
+    expect(requestMock).toHaveBeenCalledWith('GET', '/station/sessions/s-1');
+  });
+
+  it('getLive → GET /station/sessions/{id}/live (Workbook Step 21: the weight comes from the API)', async () => {
+    requestMock.mockResolvedValue({});
+    await station.getLive('s-1');
+    expect(requestMock).toHaveBeenCalledWith('GET', '/station/sessions/s-1/live');
+  });
+
+  it('getRecipe → GET /station/batches/{id}/recipe', async () => {
+    requestMock.mockResolvedValue({});
+    await station.getRecipe('B-24187');
+    expect(requestMock).toHaveBeenCalledWith('GET', '/station/batches/B-24187/recipe');
+  });
+
+  it('ids are URL-encoded', async () => {
+    requestMock.mockResolvedValue({});
+    await station.getLive('a/b?c');
+    expect(requestMock).toHaveBeenCalledWith('GET', '/station/sessions/a%2Fb%3Fc/live');
+  });
 });

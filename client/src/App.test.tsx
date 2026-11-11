@@ -8,6 +8,13 @@ vi.mock('./api/station', () => ({
   getQueue: vi.fn(),
   getStationStatus: vi.fn(),
   startSession: vi.fn(),
+  getSession: vi.fn(),
+  getLive: vi.fn(() => new Promise(() => undefined)),
+  getRecipe: vi.fn(() => new Promise(() => undefined)),
+}));
+vi.mock('./api/sim', () => ({
+  SIM_DEVICES: ['scale-3kg', 'scale-32kg', 'scanner', 'printer', 'orgatex'],
+  simGetFaults: vi.fn(() => new Promise(() => undefined)),
 }));
 const api = await import('./api/station');
 const { App } = await import('./App');
@@ -15,7 +22,7 @@ const { App } = await import('./App');
 const statusDot = (device: string) =>
   screen.getByLabelText('Station status').querySelector(`[data-device="${device}"]`) as HTMLElement;
 
-describe('App: the station from start-up to the Weigh placeholder', () => {
+describe('App: the station from start-up to the Weigh screen', () => {
   beforeEach(() => {
     sessionStorage.clear();
     vi.mocked(api.getOperators).mockReset().mockResolvedValue(OPERATORS);
@@ -67,29 +74,23 @@ describe('App: the station from start-up to the Weigh placeholder', () => {
     setItem.mockRestore();
   });
 
-  it('touching B-24187 opens V2 with the batch crumb; Back returns to V1 without the crumb', async () => {
+  it('touching B-24187 opens V2 (Weigh) with the batch crumb; the panel goes back to V1', async () => {
     sessionStorage.setItem('weighingms.operator', JSON.stringify(OPERATORS[0]));
     render(<App />);
     fireEvent.click((await screen.findByText('B-24187')).closest('tr') as HTMLElement);
-    expect(await screen.findByRole('heading', { name: 'Weighing B-24187 · Teal 4C' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Remazol Brill. Blue RSPL' })).toBeTruthy();
     expect(screen.getByTestId('batch-crumb').textContent).toBe(
       'BATCH B-24187 · ORDER SO-9931 · MACHINE JET-04',
     );
-    expect(screen.getByText('Session started')).toBeTruthy();
-    expect(
-      screen.getByText('Active component: 1 · Remazol Brill. Blue RSPL on 3 kg precision'),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to queue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to queue' }));
     expect(await screen.findByText('B-24187')).toBeTruthy();
     expect(screen.queryByTestId('batch-crumb')).toBeNull();
   });
 
-  it('a resumed session says so', async () => {
-    sessionStorage.setItem('weighingms.operator', JSON.stringify(OPERATORS[0]));
-    vi.mocked(api.startSession).mockResolvedValue({ ...SESSION, isResume: true });
-    render(<App />);
-    fireEvent.click((await screen.findByText('B-24187')).closest('tr') as HTMLElement);
-    expect(await screen.findByText('Session resumed')).toBeTruthy();
+  it('the training panel sits outside the device frame', async () => {
+    const { container } = render(<App />);
+    const panel = await screen.findByRole('region', { name: 'TRAINING SIMULATION' });
+    expect(container.querySelector('.device')?.contains(panel)).toBe(false);
   });
 
   describe('status strip polling (story 001 AC3)', () => {

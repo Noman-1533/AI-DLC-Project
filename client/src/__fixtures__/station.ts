@@ -2,7 +2,18 @@
  * Test fixtures shaped like the station API answers (training scenario values).
  * Test-only: the architecture test skips __fixtures__, and no production module imports it.
  */
-import type { Operator, QueueItem, SessionView, StationQueue, StationStatus } from '../api/types';
+import type {
+  BlockedBy,
+  LiveView,
+  Operator,
+  QueueItem,
+  SessionComponent,
+  SessionView,
+  StationQueue,
+  StationRecipe,
+  StationStatus,
+  WeightZone,
+} from '../api/types';
 
 export const OPERATORS: Operator[] = [
   { operatorId: 'OP-01', name: 'R. Karim', shift: 'Shift A', isDefault: true },
@@ -87,6 +98,203 @@ export const SESSION: SessionView = {
     },
   ],
 };
+
+const SCALE_3KG = { scaleId: 'scale-3kg', label: '3 kg precision', uom: 'g' };
+const SCALE_32KG = { scaleId: 'scale-32kg', label: '32 kg floor', uom: 'kg' };
+
+const line = (
+  seq: number,
+  dyestuffCode: string,
+  name: string,
+  lotNo: string,
+  containerId: string,
+  tareMg: number,
+  targetMg: number,
+  toleranceMg: number,
+  scale: SessionComponent['scale'],
+): SessionComponent => ({
+  seq,
+  dyestuffCode,
+  name,
+  uom: scale.uom,
+  lotNo,
+  containerId,
+  tareMg,
+  targetMg,
+  toleranceMg,
+  minMg: targetMg - toleranceMg,
+  maxMg: targetMg + toleranceMg,
+  scale,
+  state: 'PENDING',
+});
+
+/** The five Teal 4C components of B-24187 (training-scenario.json), all PENDING. */
+export const TEAL_COMPONENTS: SessionComponent[] = [
+  line(
+    1,
+    'DYE-1180',
+    'Remazol Brill. Blue RSPL',
+    '2026-0341',
+    'C-09',
+    214000,
+    1240000,
+    6000,
+    SCALE_3KG,
+  ),
+  line(2, 'DYE-2204', 'Remazol Red RB', '2026-0298', 'C-11', 214000, 386000, 2000, SCALE_3KG),
+  line(3, 'DYE-4471', 'Remazol Yellow RGB', '2026-0387', 'C-12', 214000, 94000, 500, SCALE_3KG),
+  line(
+    4,
+    'AUX-0101',
+    'Sodium Sulphate',
+    '2026-0112',
+    'D-03',
+    1850000,
+    24000000,
+    120000,
+    SCALE_32KG,
+  ),
+  line(5, 'AUX-0107', 'Soda Ash', '2026-0155', 'D-05', 1850000, 9600000, 48000, SCALE_32KG),
+];
+
+/** B-24187 with `activeSeq` active, the components before it CONFIRMED, the rest PENDING. */
+export function tealSession(activeSeq: number): SessionView {
+  return {
+    ...SESSION,
+    activeSeq,
+    components: TEAL_COMPONENTS.map((c) => ({
+      ...c,
+      state: c.seq < activeSeq ? 'CONFIRMED' : c.seq === activeSeq ? 'ACTIVE' : 'PENDING',
+    })),
+  };
+}
+
+export const TEAL_RECIPE: StationRecipe = {
+  batchId: 'B-24187',
+  shade: 'Teal 4C',
+  componentCount: 5,
+  items: [
+    {
+      seq: 1,
+      dyestuffCode: 'DYE-1180',
+      name: 'Remazol Brill. Blue RSPL',
+      colour: '#1f4fa8',
+      targetMg: 1240000,
+      toleranceMg: 6000,
+      uom: 'g',
+    },
+    {
+      seq: 2,
+      dyestuffCode: 'DYE-2204',
+      name: 'Remazol Red RB',
+      colour: '#b8253a',
+      targetMg: 386000,
+      toleranceMg: 2000,
+      uom: 'g',
+    },
+    {
+      seq: 3,
+      dyestuffCode: 'DYE-4471',
+      name: 'Remazol Yellow RGB',
+      colour: '#d9a520',
+      targetMg: 94000,
+      toleranceMg: 500,
+      uom: 'g',
+    },
+    {
+      seq: 4,
+      dyestuffCode: 'AUX-0101',
+      name: 'Sodium Sulphate',
+      colour: '#c9d2dc',
+      targetMg: 24000000,
+      toleranceMg: 120000,
+      uom: 'kg',
+    },
+    {
+      seq: 5,
+      dyestuffCode: 'AUX-0107',
+      name: 'Soda Ash',
+      colour: '#e4eaf0',
+      targetMg: 9600000,
+      toleranceMg: 48000,
+      uom: 'kg',
+    },
+  ],
+};
+
+/**
+ * A live answer as the SERVER would send it (copy of the server's evaluation, D-05), so the
+ * tests feed the UI realistic verdicts. Test-only: the UI itself never computes any of this.
+ * `weightMg: null` = scale offline.
+ */
+export function serverLive(
+  component: SessionComponent,
+  weightMg: number | null,
+  opts: { containerMissing?: boolean; capacityMg?: number } = {},
+): LiveView {
+  const { targetMg, minMg, maxMg } = component;
+  const barMaxMg = Math.floor((targetMg * 8 + 3) / 6);
+  const capacityMg = opts.capacityMg ?? (component.scale.uom === 'kg' ? 32000000 : 3000000);
+  const scale = {
+    scaleId: component.scale.scaleId,
+    label: component.scale.label,
+    uom: component.scale.uom,
+    capacityMg,
+    online: weightMg !== null,
+    errorCode: weightMg === null ? 'SCALE_OFFLINE' : null,
+  };
+  const base = { barMaxMg, targetMg, minMg, maxMg };
+  if (weightMg === null) {
+    return {
+      sessionId: SESSION.sessionId,
+      activeSeq: component.seq,
+      scale,
+      reading: null,
+      evaluation: {
+        ...base,
+        zone: null,
+        remainingMg: targetMg,
+        fillMg: 0,
+        surplusMg: 0,
+        canConfirm: false,
+        blockedBy: 'SCALE_OFFLINE',
+      },
+    };
+  }
+  const zone: WeightZone =
+    weightMg > maxMg
+      ? 'OVER'
+      : weightMg >= minMg
+        ? 'OK'
+        : weightMg * 10 >= targetMg * 9
+          ? 'NEAR'
+          : 'UNDER';
+  const outOfRange = weightMg < 0 || weightMg > capacityMg;
+  const blockedBy: BlockedBy | null = opts.containerMissing
+    ? 'CONTAINER_MISSING'
+    : outOfRange
+      ? 'OUT_OF_RANGE'
+      : zone === 'OVER'
+        ? 'OVER_TOLERANCE'
+        : zone === 'OK'
+          ? null
+          : 'UNDER_TOLERANCE';
+  return {
+    sessionId: SESSION.sessionId,
+    activeSeq: component.seq,
+    scale,
+    reading: { weightMg, stable: true, at: '2026-11-10T07:01:00.000Z' },
+    evaluation: {
+      ...base,
+      zone,
+      remainingMg: Math.max(targetMg - weightMg, 0),
+      fillMg: Math.min(Math.max(weightMg, 0), barMaxMg),
+      surplusMg: zone === 'OVER' ? weightMg - targetMg : 0,
+      canConfirm: blockedBy === null,
+      blockedBy,
+    },
+  };
+}
 
 /** A keyboard-wedge burst: every key in the same millisecond, then Enter. */
 export function wedgeScan(code: string, target: EventTarget = window): void {
