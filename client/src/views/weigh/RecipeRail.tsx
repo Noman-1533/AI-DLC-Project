@@ -1,5 +1,5 @@
 import type { SessionView } from '../../api/types';
-import { formatWeight } from '../../format';
+import { formatMg, formatWeight } from '../../format';
 import { t } from '../../i18n/en';
 
 /** "3 kg precision" → "3 kg" (the rail's short scale name, as in the prototype). */
@@ -7,7 +7,9 @@ const shortScale = (label: string) => label.split(' ').slice(0, 2).join(' ');
 
 /**
  * The recipe rail: head and one row per component in sequence. Rows are not selectable:
- * the server enforces strict sequence (plan decision 5).
+ * the server enforces strict sequence (bolt 009 plan decision 5). A confirmed row shows the
+ * weight the server recorded, "✓ 1241.5" (bolt 011). The swatch is the session's own colour
+ * snapshot, else the station recipe's, else neutral grey.
  */
 export function RecipeRail({
   session,
@@ -30,7 +32,7 @@ export function RecipeRail({
             <span
               className="swatch"
               aria-hidden="true"
-              style={{ background: colours.get(c.seq) ?? 'var(--hmi-dim)' }}
+              style={{ background: c.colour ?? colours.get(c.seq) ?? 'var(--hmi-dim)' }}
             />
             <span>
               <span className="nm">{c.name}</span>
@@ -42,7 +44,11 @@ export function RecipeRail({
             <span>
               <span className="qty">{formatWeight(c.targetMg, c.scale.uom)}</span>
               <br />
-              <span className="st">{t(`weigh.state.${c.state}`)}</span>
+              <span className="st">
+                {c.state === 'CONFIRMED' && c.actualMg !== null
+                  ? t('weigh.actual', { weight: formatMg(c.actualMg, c.scale.uom) })
+                  : t(`weigh.state.${c.state}`)}
+              </span>
             </span>
           </li>
         ))}

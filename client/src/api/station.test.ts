@@ -59,3 +59,29 @@ describe('station API calls (Workbook Step 19: the screen gets its data from the
     expect(requestMock).toHaveBeenCalledWith('GET', '/station/sessions/a%2Fb%3Fc/live');
   });
 });
+
+describe('component commands (bolt 011 → bolt 010 routes)', () => {
+  beforeEach(() => requestMock.mockReset().mockResolvedValue({}));
+  const base = '/station/sessions/s-1/components/3';
+
+  it('retare → POST …/components/{seq}/retare, no body', async () => {
+    await station.retare('s-1', 3);
+    expect(requestMock).toHaveBeenCalledWith('POST', `${base}/retare`);
+  });
+
+  it('verifyScan → POST …/verify with the scanned code', async () => {
+    await station.verifyScan('s-1', 3, 'DYE-4471');
+    expect(requestMock).toHaveBeenCalledWith('POST', `${base}/verify`, { code: 'DYE-4471' });
+  });
+
+  it('confirm → POST …/confirm with NO body: the server reads the scale (T-05)', async () => {
+    await station.confirm('s-1', 3);
+    expect(requestMock).toHaveBeenCalledWith('POST', `${base}/confirm`);
+    expect(requestMock.mock.calls[0]).toHaveLength(2);
+  });
+
+  it('quit → POST …/quit, no body; the session id is URL-encoded', async () => {
+    await station.quit('a/b', 3);
+    expect(requestMock).toHaveBeenCalledWith('POST', '/station/sessions/a%2Fb/components/3/quit');
+  });
+});

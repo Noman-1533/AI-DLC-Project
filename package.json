@@ -16,6 +16,7 @@
     "start": "npm run start -w server",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
     "test": "npm test -w server && npm test -w client",
+    "test:process": "npm run test:process -w server",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -33,7 +33,7 @@ const rows = () => screen.getAllByRole('row').slice(1) as HTMLTableRowElement[];
 describe('QueueView: V1 Select batch (story 002, Workbook Step 19)', () => {
   beforeEach(() => {
     getQueueMock.mockReset().mockResolvedValue(QUEUE);
-    startSessionMock.mockReset().mockResolvedValue(SESSION);
+    startSessionMock.mockReset().mockResolvedValue({ ...SESSION, tare: null });
   });
   afterEach(cleanup);
 
@@ -124,7 +124,7 @@ describe('QueueView: V1 Select batch (story 002, Workbook Step 19)', () => {
       fireEvent.click(row(await screen.findByText('B-24187').then(() => 'B-24187')));
       expect(startSessionMock).toHaveBeenCalledWith('B-24187', 'OP-01');
       expect(screen.getByText('Starting B-24187…')).toBeTruthy();
-      await vi.waitFor(() => expect(onStarted).toHaveBeenCalledWith(SESSION));
+      await vi.waitFor(() => expect(onStarted).toHaveBeenCalledWith({ ...SESSION, tare: null }));
     });
 
     it('touching QUEUED B-24190 → the server refuses → "Batch not released", V1 stays', async () => {
@@ -185,7 +185,7 @@ describe('QueueView: V1 Select batch (story 002, Workbook Step 19)', () => {
       await screen.findByText('B-24187');
       act(() => wedgeScan('B-24187'));
       expect(startSessionMock).toHaveBeenCalledWith('B-24187', 'OP-01');
-      await vi.waitFor(() => expect(onStarted).toHaveBeenCalledWith(SESSION));
+      await vi.waitFor(() => expect(onStarted).toHaveBeenCalledWith({ ...SESSION, tare: null }));
     });
 
     it('an unknown scanned code → "Batch not found"', async () => {

@@ -34,6 +34,7 @@ function Host({
         onSession?.(s);
         setSession(s);
       }}
+      onLeave={() => undefined}
     />
   );
 }
@@ -94,10 +95,11 @@ describe('V2 Weigh screen (story 003, Workbook Steps 20-22)', () => {
         ['OK · Confirm', 'Re-tare', 'Quit', 'Supervisor override'].map(
           (k) => screen.getByRole<HTMLButtonElement>('button', { name: new RegExp(k) }).disabled,
         ),
-      ).toEqual([true, true, true, true]);
+        // At 0 g only OK · Confirm is off (canConfirm false); override is bolt 013.
+      ).toEqual([true, false, false, true]);
     });
 
-    it('rail rows: swatch colours come from the station recipe, confirmed rows say ✓ CONFIRMED', async () => {
+    it('rail rows: swatch colours come from the station recipe, confirmed rows show the recorded weight', async () => {
       await showLive(tealSession(3), serverLive(yellow, 0));
       await waitFor(() => expect(getRecipe).toHaveBeenCalledWith('B-24187'));
       const rows = screen.getAllByRole('listitem');
@@ -113,8 +115,8 @@ describe('V2 Weigh screen (story 003, Workbook Steps 20-22)', () => {
         ]),
       );
       expect(rows.map((r) => r.querySelector('.st')?.textContent)).toEqual([
-        '✓ CONFIRMED',
-        '✓ CONFIRMED',
+        '✓ 1240.0',
+        '✓ 386.0',
         'WEIGHING',
         'PENDING',
         'PENDING',

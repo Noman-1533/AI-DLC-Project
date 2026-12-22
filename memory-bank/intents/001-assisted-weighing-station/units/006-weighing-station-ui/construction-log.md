@@ -2,7 +2,7 @@
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
 created: 2026-11-10T12:26:30Z
-last_updated: 2026-11-10T13:39:36Z
+last_updated: 2026-12-22T16:23:58Z
 ---
 
 # Construction Log: weighing-station-ui
@@ -32,7 +32,7 @@ last_updated: 2026-11-10T13:39:36Z
 |---------|---------|--------|---------|
 | 008-weighing-station-ui | 001, 002 | ✅ complete | 2026-11-10T12:47:34Z |
 | 009-weighing-station-ui | 003, 007 | ✅ complete | 2026-11-10T13:39:36Z |
-| 011-weighing-station-ui | 004 | [ ] planned | - |
+| 011-weighing-station-ui | 004 | ✅ complete | 2026-12-22T16:23:58Z |
 | 013-weighing-station-ui | 005 | [ ] planned | - |
 | 016-weighing-station-ui | 006 | [ ] planned | - |
 | 017-weighing-station-ui | 008 | [ ] planned | - |
@@ -55,6 +55,13 @@ last_updated: 2026-11-10T13:39:36Z
 | 2026-11-10T13:27:00Z | 009-weighing-station-ui | stage-complete | Implement approved by human; Stage 3: Test started |
 | 2026-11-10T13:38:30Z | 009-weighing-station-ui | artifact | test-walkthrough.md: 173 client tests (RTL + Vitest, 86 new) + 519 server tests green; all story 003/007 criteria met; bug fixed (progression re-read retry); evidence STEP-20-weigh-screen.png, STEP-21-scale-api.png (+ .txt); STEP-21-scale-switch / STEP-22-tolerance-ui deferred to bolt 011; awaiting Test checkpoint |
 | 2026-11-10T13:39:36Z | 009-weighing-station-ui | completed | Test approved by human; bolt-complete.cjs: bolt complete, stories 003, 007 complete; unit 006 stays in progress (bolts 011, 013, 016, 017 remain) |
+| 2026-12-22T13:12:20Z | 011-weighing-station-ui | started | Stage 1: Plan (Workbook Steps 23, 25 UI: OK/F1, Re-tare/F2, Quit/F4, scan to verify) |
+| 2026-12-22T13:20:00Z | 011-weighing-station-ui | artifact | implementation-plan.md written (4 command calls, key bindings, quit dialog, messages, all-confirmed state; 8 decisions for review incl. tare-after-confirm and the Step 23 video encoder); awaiting Plan checkpoint |
+| 2026-12-22T13:13:35Z | 011-weighing-station-ui | stage-complete | Plan approved by human (decisions 1-8 as proposed: keep the tare after confirm + same-scale F2 hint; ffmpeg-static in scratch for the Step 23 video); Stage 2: Implement started |
+| 2026-12-22T14:45:00Z | 011-weighing-station-ui | artifact | V2 keys wired (OK/F1 confirm, Re-tare/F2, Quit/F4 with dialog), scan to verify, messages, same-scale F2 hint, all-confirmed panel; durability test moved to npm run test:process; implementation-walkthrough.md (2 deviations); live check OK on dev server; npm run check green (616 server + 206 client tests); awaiting human check of Implement |
+| 2026-12-22T15:35:57Z | 011-weighing-station-ui | stage-complete | Implement approved by human; Stage 3: Test started |
+| 2026-12-22T15:50:00Z | 011-weighing-station-ui | artifact | test-walkthrough.md: 208 client tests (35 new) + 616 server tests green, process test green; all story 004 criteria met; keys measured 62 px; evidence STEP-25-confirmation.png, STEP-23-five-component-demo.mp4 (+ .txt), STEP-21-scale-switch.png, STEP-22-tolerance-ui.png (captured on weighingms_test); awaiting Test checkpoint |
+| 2026-12-22T16:23:58Z | 011-weighing-station-ui | completed | Test approved by human; bolt-complete.cjs: bolt complete, story 004 complete; unit 006 stays in progress (bolts 013, 016, 017 remain) |
 
 ## Execution Summary
 
@@ -62,9 +69,9 @@ last_updated: 2026-11-10T13:39:36Z
 |--------|-------|
 | Original bolts planned | 6 |
 | Current bolt count | 6 |
-| Bolts completed | 2 |
+| Bolts completed | 3 |
 | Bolts in progress | 0 |
-| Bolts remaining | 4 |
+| Bolts remaining | 3 |
 | Replanning events | 0 |
 
 ## Notes

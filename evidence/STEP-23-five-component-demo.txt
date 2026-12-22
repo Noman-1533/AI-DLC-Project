@@ -1,0 +1,31 @@
+Workbook Step 23 - five-component demo through the station UI (bolt 011)
+Captured 2026-12-22T15:41:42.531Z: built server + built client on weighingms_test (port 3988), headless Chrome.
+Weights come from the training simulation panel; OK is F1, Re-tare F2, scans go through the panel's wedge Scan.
+
+V1 → touch B-24187 → V2: Remazol Brill. Blue RSPL active
+Key heights (NFR-8, >= 62 px): OK · ConfirmF1: 62 px · Re-tareF2: 62 px · QuitF4: 62 px · Supervisor override: 62 px
+
+[1] Remazol Brill. Blue RSPL: scale set to 1241.5 g → OK enabled
+     F1 → confirmed; rail "1 of 5 components weighed"; message "Place the next empty container, then Re-tare (F2)"
+     operator takes the container off (Remove 1241.5) and presses F2 → "Scale tared"
+[2] Remazol Red RB: scale set to 385.8 g → OK enabled
+     F1 → confirmed; rail "2 of 5 components weighed"; message "Place the next empty container, then Re-tare (F2)"
+     operator takes the container off (Remove 385.8) and presses F2 → "Scale tared"
+[3] Remazol Yellow RGB: scan DYE-2204 → "Wrong dyestuff — expected DYE-4471", OK disabled: true
+     scan DYE-4471 → badge "✓ verified", message "✓ verified — DYE-4471"
+     Step 22: 93.4 g → "DISPENSE — 0.6 g REMAINING", OK disabled
+     Step 22: 93.5 g → "WITHIN TOLERANCE — PRESS OK TO CONFIRM", OK enabled
+     Step 22: 94.0 g → "WITHIN TOLERANCE — PRESS OK TO CONFIRM", OK enabled
+     Step 22: 94.5 g → "WITHIN TOLERANCE — PRESS OK TO CONFIRM", OK enabled
+     Step 22: 94.6 g → "OVER TOLERANCE — SURPLUS +0.6 g", OK disabled
+[3] Remazol Yellow RGB✓ verified: scale set to 94.2 g → OK enabled
+     F1 → confirmed; rail "3 of 5 components weighed"; message "Remazol Yellow RGB confirmed: 94.2 g"
+     → evidence/STEP-25-confirmation.png (Yellow RGB ✓ 94.2 on the rail, 3 of 5, Sodium Sulphate active on scale-32kg)
+[4] Sodium Sulphate: scale set to 24.050 kg → OK enabled
+     F1 → confirmed; rail "4 of 5 components weighed"; message "Place the next empty container, then Re-tare (F2)"
+     operator takes the container off (Remove 24.050) and presses F2 → "Scale tared"
+[5] Soda Ash: scale set to 9.580 kg → OK enabled
+[5] Soda Ash: F1 → "All components weighed · All 5 components of B-24187 are confirmed. · Back to queue"; rail "5 of 5 components weighed"
+     rail: Remazol Brill. Blue RSPL ✓ 1241.5 | Remazol Red RB ✓ 385.8 | Remazol Yellow RGB ✓ 94.2 | Sodium Sulphate ✓ 24.050 | Soda Ash ✓ 9.580
+
+Recording: 365 frames over 41 s → evidence/STEP-23-five-component-demo.mp4

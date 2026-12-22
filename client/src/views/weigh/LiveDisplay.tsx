@@ -24,6 +24,8 @@ function statusText(live: LiveView | null, liveErrorCode: string | null, uom: st
   if (!live.scale.online || e.blockedBy === 'SCALE_OFFLINE') return t('weigh.status.offline');
   if (e.blockedBy === 'OUT_OF_RANGE') return t('weigh.status.outOfRange');
   if (e.blockedBy === 'CONTAINER_MISSING') return t('weigh.status.noContainer');
+  if (e.blockedBy === 'IDENTITY_MISMATCH') return t('weigh.status.identityMismatch');
+  if (e.blockedBy === 'IDENTITY_NOT_VERIFIED') return t('weigh.status.identityRequired');
   if (e.zone === 'OVER')
     return t('weigh.status.over', { surplus: formatMg(e.surplusMg, uom), uom });
   if (e.zone === 'OK') return t('weigh.status.ok');

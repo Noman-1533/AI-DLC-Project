@@ -83,4 +83,36 @@ describe('useLiveWeight (story 003, NFR-1: ~10 Hz polling of the live evaluation
     await tick(1000);
     expect(getLiveMock).toHaveBeenCalledTimes(1);
   });
+
+  it('stops polling once the server reports every component confirmed (bolt 011)', async () => {
+    getLiveMock.mockResolvedValue({
+      sessionId: 's-1',
+      activeSeq: null,
+      verification: null,
+      scale: null,
+      reading: null,
+      evaluation: null,
+    });
+    function Done() {
+      const { live, allConfirmed } = useLiveWeight('s-1');
+      return <output data-testid="probe">{`${live === null}|${allConfirmed}`}</output>;
+    }
+    render(<Done />);
+    await tick(0);
+    expect(probe()).toBe('true|true');
+    await tick(1000);
+    expect(getLiveMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not poll at all while disabled', async () => {
+    getLiveMock.mockResolvedValue(serverLive(yellow, 94000));
+    function Off() {
+      const { live } = useLiveWeight('s-1', 100, false);
+      return <output data-testid="probe">{live ? 'live' : 'none'}</output>;
+    }
+    render(<Off />);
+    await tick(1000);
+    expect(getLiveMock).not.toHaveBeenCalled();
+    expect(probe()).toBe('none');
+  });
 });

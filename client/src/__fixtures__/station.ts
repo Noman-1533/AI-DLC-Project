@@ -12,6 +12,7 @@ import type {
   StationQueue,
   StationRecipe,
   StationStatus,
+  Verification,
   WeightZone,
 } from '../api/types';
 
@@ -95,6 +96,9 @@ export const SESSION: SessionView = {
       maxMg: 1246000,
       scale: { scaleId: 'scale-3kg', label: '3 kg precision', uom: 'g' },
       state: 'ACTIVE',
+      colour: null,
+      actualMg: null,
+      verification: { state: 'UNVERIFIED', scannedCode: null, at: null },
     },
   ],
 };
@@ -126,6 +130,9 @@ const line = (
   maxMg: targetMg + toleranceMg,
   scale,
   state: 'PENDING',
+  colour: null,
+  actualMg: null,
+  verification: { state: 'UNVERIFIED', scannedCode: null, at: null },
 });
 
 /** The five Teal 4C components of B-24187 (training-scenario.json), all PENDING. */
@@ -157,14 +164,19 @@ export const TEAL_COMPONENTS: SessionComponent[] = [
   line(5, 'AUX-0107', 'Soda Ash', '2026-0155', 'D-05', 1850000, 9600000, 48000, SCALE_32KG),
 ];
 
-/** B-24187 with `activeSeq` active, the components before it CONFIRMED, the rest PENDING. */
+/**
+ * B-24187 with `activeSeq` active, the components before it CONFIRMED, the rest PENDING.
+ * `activeSeq` 6 means all five confirmed (the server then reports `activeSeq: null`).
+ */
 export function tealSession(activeSeq: number): SessionView {
   return {
     ...SESSION,
-    activeSeq,
+    activeSeq: activeSeq > TEAL_COMPONENTS.length ? null : activeSeq,
     components: TEAL_COMPONENTS.map((c) => ({
       ...c,
       state: c.seq < activeSeq ? 'CONFIRMED' : c.seq === activeSeq ? 'ACTIVE' : 'PENDING',
+      // Confirmed components carry the weight the server recorded (here: exactly the target).
+      actualMg: c.seq < activeSeq ? c.targetMg : null,
     })),
   };
 }
@@ -230,8 +242,24 @@ export const TEAL_RECIPE: StationRecipe = {
 export function serverLive(
   component: SessionComponent,
   weightMg: number | null,
-  opts: { containerMissing?: boolean; capacityMg?: number } = {},
+  opts: {
+    containerMissing?: boolean;
+    capacityMg?: number;
+    verification?: Verification['state'];
+    requireScan?: boolean;
+  } = {},
 ): LiveView {
+  const verification: Verification = {
+    state: opts.verification ?? 'UNVERIFIED',
+    scannedCode: opts.verification && opts.verification !== 'UNVERIFIED' ? 'SCANNED' : null,
+    at: opts.verification && opts.verification !== 'UNVERIFIED' ? '2026-11-10T07:00:30.000Z' : null,
+  };
+  const identity: BlockedBy | null =
+    verification.state === 'MISMATCH'
+      ? 'IDENTITY_MISMATCH'
+      : verification.state === 'UNVERIFIED' && opts.requireScan
+        ? 'IDENTITY_NOT_VERIFIED'
+        : null;
   const { targetMg, minMg, maxMg } = component;
   const barMaxMg = Math.floor((targetMg * 8 + 3) / 6);
   const capacityMg = opts.capacityMg ?? (component.scale.uom === 'kg' ? 32000000 : 3000000);
@@ -248,6 +276,7 @@ export function serverLive(
     return {
       sessionId: SESSION.sessionId,
       activeSeq: component.seq,
+      verification,
       scale,
       reading: null,
       evaluation: {
@@ -272,16 +301,19 @@ export function serverLive(
   const outOfRange = weightMg < 0 || weightMg > capacityMg;
   const blockedBy: BlockedBy | null = opts.containerMissing
     ? 'CONTAINER_MISSING'
-    : outOfRange
-      ? 'OUT_OF_RANGE'
-      : zone === 'OVER'
-        ? 'OVER_TOLERANCE'
-        : zone === 'OK'
-          ? null
-          : 'UNDER_TOLERANCE';
+    : identity
+      ? identity
+      : outOfRange
+        ? 'OUT_OF_RANGE'
+        : zone === 'OVER'
+          ? 'OVER_TOLERANCE'
+          : zone === 'OK'
+            ? null
+            : 'UNDER_TOLERANCE';
   return {
     sessionId: SESSION.sessionId,
     activeSeq: component.seq,
+    verification,
     scale,
     reading: { weightMg, stable: true, at: '2026-11-10T07:01:00.000Z' },
     evaluation: {

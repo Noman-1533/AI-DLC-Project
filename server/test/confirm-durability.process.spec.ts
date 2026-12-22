@@ -32,7 +32,7 @@ describe('confirm durability: kill the server right after 201 (NFR-3)', () => {
     });
     server.stdout?.on('data', (d: Buffer) => (output += d.toString()));
     server.stderr?.on('data', (d: Buffer) => (output += d.toString()));
-    const deadline = Date.now() + 45_000; // a cold start on Windows can take a while
+    const deadline = Date.now() + 120_000; // a cold start on this machine can take a while
     while (Date.now() < deadline) {
       if (server.exitCode !== null) throw new Error(`The server exited:\n${output}`);
       try {
@@ -42,7 +42,7 @@ describe('confirm durability: kill the server right after 201 (NFR-3)', () => {
       }
       await new Promise((r) => setTimeout(r, 200));
     }
-    throw new Error(`The server did not start within 45 s:\n${output}`);
+    throw new Error(`The server did not start within 120 s:\n${output}`);
   };
 
   const killHard = async () => {
@@ -63,7 +63,7 @@ describe('confirm durability: kill the server right after 201 (NFR-3)', () => {
 
   beforeAll(() => {
     execSync('npx nest build', { cwd: SERVER_DIR, stdio: 'pipe' });
-  }, 120_000);
+  }, 300_000); // nest build: 15 s to 2 min on this machine
   beforeEach(resetWeighingSessions);
   afterEach(killHard);
   afterAll(resetWeighingSessions);
@@ -102,5 +102,5 @@ describe('confirm durability: kill the server right after 201 (NFR-3)', () => {
     const resumed = await post('/station/sessions', { batchId: 'B-24187', operatorId: 'OP-01' });
     expect(resumed.status).toBe(200);
     expect(await resumed.json()).toMatchObject({ sessionId, isResume: true, activeSeq: 2 });
-  }, 120_000);
+  }, 300_000);
 });

@@ -71,7 +71,7 @@ export function App() {
           <main>
             <ErrorBoundary>
               {session ? (
-                <WeighView session={session} onSession={setSession} />
+                <WeighView session={session} onSession={setSession} onLeave={backToQueue} />
               ) : (
                 operator && (
                   <QueueView

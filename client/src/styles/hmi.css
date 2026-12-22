@@ -769,3 +769,35 @@ table.q tr.blocked td {
 .sim-show {
   margin: 0 16px 16px;
 }
+
+/* Weigh screen actions (bolt 011) */
+.verified {
+  margin-left: 12px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(62, 207, 142, 0.5);
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.weigh-msg {
+  min-height: 22px;
+  font-size: 14px;
+  color: var(--hmi-muted);
+}
+.weigh-msg.info {
+  color: var(--hmi-ink);
+}
+.weigh-msg.error {
+  color: var(--over);
+  font-weight: 600;
+}
+.done-panel {
+  justify-content: center;
+  gap: 14px;
+}
+.done-panel .sm {
+  margin: 0;
+  color: var(--hmi-muted);
+}

@@ -28,7 +28,9 @@ describe('App: the station from start-up to the Weigh screen', () => {
     vi.mocked(api.getOperators).mockReset().mockResolvedValue(OPERATORS);
     vi.mocked(api.getQueue).mockReset().mockResolvedValue(QUEUE);
     vi.mocked(api.getStationStatus).mockReset().mockResolvedValue(ALL_ONLINE);
-    vi.mocked(api.startSession).mockReset().mockResolvedValue(SESSION);
+    vi.mocked(api.startSession)
+      .mockReset()
+      .mockResolvedValue({ ...SESSION, tare: null });
   });
   afterEach(() => {
     cleanup();

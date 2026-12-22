@@ -3,19 +3,30 @@ id: 011-weighing-station-ui
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [004-weigh-screen-actions]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 004-weigh-screen-actions
+created: '2026-11-04T12:38:32Z'
+started: '2026-12-22T13:12:20Z'
+completed: '2026-12-22T16:23:58Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [009-weighing-station-ui, 010-weighing-session]
-enables_bolts: [013-weighing-station-ui]
+stages_completed:
+  - name: plan
+    completed: '2026-12-22T13:13:35Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-12-22T15:35:57Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-22T16:23:56Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 009-weighing-station-ui
+  - 010-weighing-session
+enables_bolts:
+  - 013-weighing-station-ui
 requires_units: []
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1
