@@ -8,13 +8,25 @@ interface Props {
   onConfirm: () => void;
   onRetare: () => void;
   onQuit: () => void;
+  /** The server's `overrideAvailable` (bolt 012): out of tolerance and nothing else blocking. */
+  overrideAvailable: boolean;
+  onOverride: () => void;
 }
 
 /**
  * The V2 key row as drawn in the prototype (NFR-8: 62 px keys, F-key hints; NFR-11: F1 / F2 / F4
- * are bound by useWeighKeys). Supervisor override arrives with bolt 013 and stays disabled.
+ * are bound by useWeighKeys). Supervisor override is offered only when the server says an
+ * override applies (story 006/005 AC3); otherwise it stays visible but disabled (plan decision 2).
  */
-export function ActionKeys({ canConfirm, busy, onConfirm, onRetare, onQuit }: Props) {
+export function ActionKeys({
+  canConfirm,
+  busy,
+  onConfirm,
+  onRetare,
+  onQuit,
+  overrideAvailable,
+  onOverride,
+}: Props) {
   return (
     <div className="actions">
       <button type="button" className="key ok" disabled={!canConfirm || busy} onClick={onConfirm}>
@@ -29,7 +41,12 @@ export function ActionKeys({ canConfirm, busy, onConfirm, onRetare, onQuit }: Pr
         {t('weigh.key.quit')}
         <span className="fn">{t('weigh.key.f4')}</span>
       </button>
-      <button type="button" className="key ghost push-right" disabled>
+      <button
+        type="button"
+        className="key ghost push-right"
+        disabled={!overrideAvailable || busy}
+        onClick={onOverride}
+      >
         {t('weigh.key.override')}
       </button>
     </div>

@@ -4,6 +4,8 @@ import type {
   LiveView,
   LiveViewDone,
   Operator,
+  OverrideInput,
+  OverrideRequestResult,
   QuitResult,
   RetareResult,
   SessionView,
@@ -11,6 +13,7 @@ import type {
   StationQueue,
   StationRecipe,
   StationStatus,
+  Supervisor,
   VerifyResult,
 } from './types';
 
@@ -77,4 +80,35 @@ export function quit(sessionId: string, seq: number): Promise<QuitResult> {
 /** The station recipe; V2 uses it only for the swatch colours (plan decision 2). */
 export function getRecipe(batchId: string): Promise<StationRecipe> {
   return request<StationRecipe>('GET', `/station/batches/${encodeURIComponent(batchId)}/recipe`);
+}
+
+/** Supervisors for the override dialog (D-12). */
+export async function getSupervisors(): Promise<Supervisor[]> {
+  const body = await request<{ items: Supervisor[] }>('GET', '/station/supervisors');
+  return body.items;
+}
+
+/** Ask for a supervisor: every screen shows "OVERRIDE REQUESTED — AWAITING SUPERVISOR". */
+export function requestOverride(sessionId: string, seq: number): Promise<OverrideRequestResult> {
+  return request<OverrideRequestResult>('POST', componentPath(sessionId, seq, 'override-request'));
+}
+
+/** Withdraw the request (idempotent). */
+export function cancelOverride(sessionId: string, seq: number): Promise<OverrideRequestResult> {
+  return request<OverrideRequestResult>(
+    'POST',
+    componentPath(sessionId, seq, 'override-request/cancel'),
+  );
+}
+
+/**
+ * Supervisor override (FR-21, ADR-005): confirms an out-of-tolerance weight as OVERRIDDEN. The PIN
+ * is sent in the body only; it is never put in the URL, kept, or logged.
+ */
+export function override(
+  sessionId: string,
+  seq: number,
+  input: OverrideInput,
+): Promise<ConfirmResult> {
+  return request<ConfirmResult>('POST', componentPath(sessionId, seq, 'override'), input);
 }

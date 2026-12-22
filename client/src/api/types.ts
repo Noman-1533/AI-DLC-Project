@@ -62,6 +62,9 @@ export interface SessionComponent {
   /** The confirmed net weight ("✓ 1241.5"); null until CONFIRMED. */
   actualMg: number | null;
   verification: Verification;
+  /** IN_TOLERANCE or OVERRIDDEN once confirmed (bolt 012); null before. */
+  result: 'IN_TOLERANCE' | 'OVERRIDDEN' | null;
+  overrideRequest: OverrideRequest | null;
 }
 
 /** The active component's identity after the last verify scan (story 004/005). */
@@ -104,8 +107,22 @@ export interface Evaluation {
   minMg: number;
   maxMg: number;
   surplusMg: number;
+  /** Surplus in tenths of a percent of the target (26 = 2.6 %); 0 unless OVER (ADR-005). */
+  surplusPctTenths: number;
   canConfirm: boolean;
   blockedBy: BlockedBy | null;
+  /** What the operator can do while OVER; empty otherwise. */
+  recoveryActions: RecoveryAction[];
+  /** A supervisor override could confirm this reading (both sides of the band). */
+  overrideAvailable: boolean;
+}
+
+export type RecoveryAction = 'REMOVE_MATERIAL' | 'RETARE' | 'QUIT' | 'SUPERVISOR_OVERRIDE';
+
+/** "OVERRIDE REQUESTED — AWAITING SUPERVISOR" while set (story 004/009 AC6). */
+export interface OverrideRequest {
+  requestedAt: string;
+  operatorId: string;
 }
 
 /** GET /api/station/sessions/{id}/live (~10 Hz). An offline scale is a state here (ADR-001). */
@@ -113,6 +130,7 @@ export interface LiveView {
   sessionId: string;
   activeSeq: number;
   verification: Verification;
+  overrideRequest: OverrideRequest | null;
   scale: {
     scaleId: string;
     label: string | null;
@@ -151,6 +169,7 @@ export interface LiveViewDone {
   sessionId: string;
   activeSeq: null;
   verification: null;
+  overrideRequest: null;
   scale: null;
   reading: null;
   evaluation: null;
@@ -197,7 +216,10 @@ export interface WeighingRecord {
   targetMg: number;
   tolMinMg: number;
   tolMaxMg: number;
-  result: 'IN_TOLERANCE';
+  result: 'IN_TOLERANCE' | 'OVERRIDDEN';
+  /** OVERRIDDEN only. */
+  supervisor: { supervisorId: string; name: string } | null;
+  overrideReason: string | null;
   stable: boolean;
   operator: { operatorId: string; name: string; shift: string };
   confirmedAt: string;
@@ -215,4 +237,24 @@ export interface QuitResult {
   /** The weight discarded; null when the scale did not answer. */
   discardedMg: number | null;
   session: SessionView;
+}
+
+/** A supervisor for the override dialog (bolt 012): never a PIN or hash. */
+export interface Supervisor {
+  supervisorId: string;
+  name: string;
+  isDefault: boolean;
+}
+
+export interface OverrideRequestResult {
+  seq: number;
+  overrideRequest: OverrideRequest | null;
+  weightMg?: number;
+}
+
+/** The override body. The PIN goes straight to the server and is never kept. */
+export interface OverrideInput {
+  supervisorId: string;
+  pin: string;
+  reason: string;
 }

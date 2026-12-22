@@ -95,8 +95,9 @@ describe('V2 Weigh screen (story 003, Workbook Steps 20-22)', () => {
         ['OK · Confirm', 'Re-tare', 'Quit', 'Supervisor override'].map(
           (k) => screen.getByRole<HTMLButtonElement>('button', { name: new RegExp(k) }).disabled,
         ),
-        // At 0 g only OK · Confirm is off (canConfirm false); override is bolt 013.
-      ).toEqual([true, false, false, true]);
+        // At 0 g OK · Confirm is off (canConfirm false). Override is offered: 0 g is under
+        // tolerance and ADR-005 allows an override on both sides of the band.
+      ).toEqual([true, false, false, false]);
     });
 
     it('rail rows: swatch colours come from the station recipe, confirmed rows show the recorded weight', async () => {

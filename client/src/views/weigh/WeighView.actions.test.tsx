@@ -85,6 +85,8 @@ function confirmResult(seq: number, actualMg: number, nextOk = true): ConfirmRes
       stable: true,
       operator: { operatorId: 'OP-01', name: 'R. Karim', shift: 'Shift A' },
       confirmedAt: '2026-11-10T07:05:00.000Z',
+      supervisor: null,
+      overrideReason: null,
     },
     session,
     nextTare: next
@@ -117,6 +119,7 @@ describe('V2 Weigh screen actions (story 006/004, Workbook Steps 23 and 25)', ()
             sessionId: held.session.sessionId,
             activeSeq: null,
             verification: null,
+            overrideRequest: null,
             scale: null,
             reading: null,
             evaluation: null,

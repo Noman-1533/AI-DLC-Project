@@ -3,19 +3,30 @@ id: 013-weighing-station-ui
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [005-overshoot-panel-and-override-dialog]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 005-overshoot-panel-and-override-dialog
+created: '2026-11-04T12:38:32Z'
+started: '2026-12-22T17:12:37Z'
+completed: '2026-12-22T17:41:52Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [011-weighing-station-ui, 012-weighing-session]
-enables_bolts: [016-weighing-station-ui]
+stages_completed:
+  - name: plan
+    completed: '2026-12-22T17:13:32Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-12-22T17:36:42Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-22T17:41:51Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 011-weighing-station-ui
+  - 012-weighing-session
+enables_bolts:
+  - 016-weighing-station-ui
 requires_units: []
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2

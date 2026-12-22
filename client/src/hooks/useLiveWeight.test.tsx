@@ -89,6 +89,7 @@ describe('useLiveWeight (story 003, NFR-1: ~10 Hz polling of the live evaluation
       sessionId: 's-1',
       activeSeq: null,
       verification: null,
+      overrideRequest: null,
       scale: null,
       reading: null,
       evaluation: null,

@@ -85,3 +85,28 @@ describe('component commands (bolt 011 → bolt 010 routes)', () => {
     expect(requestMock).toHaveBeenCalledWith('POST', '/station/sessions/a%2Fb/components/3/quit');
   });
 });
+
+describe('supervisor override calls (bolt 013 → bolt 012 routes)', () => {
+  beforeEach(() => requestMock.mockReset().mockResolvedValue({}));
+  const base = '/station/sessions/s-1/components/3';
+
+  it('getSupervisors → GET /station/supervisors, unwrapping items', async () => {
+    requestMock.mockResolvedValue({ items: [{ supervisorId: 'SUP-01' }] });
+    await expect(station.getSupervisors()).resolves.toEqual([{ supervisorId: 'SUP-01' }]);
+    expect(requestMock).toHaveBeenCalledWith('GET', '/station/supervisors');
+  });
+
+  it('requestOverride → POST …/override-request; cancelOverride → POST …/override-request/cancel', async () => {
+    await station.requestOverride('s-1', 3);
+    await station.cancelOverride('s-1', 3);
+    expect(requestMock).toHaveBeenNthCalledWith(1, 'POST', `${base}/override-request`);
+    expect(requestMock).toHaveBeenNthCalledWith(2, 'POST', `${base}/override-request/cancel`);
+  });
+
+  it('override → POST …/override with the PIN in the BODY only, never the URL', async () => {
+    const input = { supervisorId: 'SUP-01', pin: '482913', reason: 'Re-dye agreed' };
+    await station.override('s-1', 3, input);
+    expect(requestMock).toHaveBeenCalledWith('POST', `${base}/override`, input);
+    expect(String(requestMock.mock.calls[0][1])).not.toContain('482913');
+  });
+});

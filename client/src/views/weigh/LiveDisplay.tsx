@@ -21,6 +21,7 @@ function zoneKey(live: LiveView | null): string {
 function statusText(live: LiveView | null, liveErrorCode: string | null, uom: string): string {
   if (!live) return liveErrorCode ? t('weigh.status.liveFailed', { code: liveErrorCode }) : '';
   const e = live.evaluation;
+  if (live.overrideRequest) return t('weigh.status.overrideRequested'); // story 006/005 AC4
   if (!live.scale.online || e.blockedBy === 'SCALE_OFFLINE') return t('weigh.status.offline');
   if (e.blockedBy === 'OUT_OF_RANGE') return t('weigh.status.outOfRange');
   if (e.blockedBy === 'CONTAINER_MISSING') return t('weigh.status.noContainer');

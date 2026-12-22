@@ -2,11 +2,11 @@
 id: 005-overshoot-panel-and-override-dialog
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
-status: ready
+status: complete
 priority: must
-created: 2026-11-04T12:21:39Z
+created: '2026-11-04T12:21:39Z'
 assigned_bolt: 013-weighing-station-ui
-implemented: false
+implemented: true
 ---
 
 # Story: 005-overshoot-panel-and-override-dialog

@@ -99,6 +99,8 @@ export const SESSION: SessionView = {
       colour: null,
       actualMg: null,
       verification: { state: 'UNVERIFIED', scannedCode: null, at: null },
+      result: null,
+      overrideRequest: null,
     },
   ],
 };
@@ -133,6 +135,8 @@ const line = (
   colour: null,
   actualMg: null,
   verification: { state: 'UNVERIFIED', scannedCode: null, at: null },
+  result: null,
+  overrideRequest: null,
 });
 
 /** The five Teal 4C components of B-24187 (training-scenario.json), all PENDING. */
@@ -247,6 +251,7 @@ export function serverLive(
     capacityMg?: number;
     verification?: Verification['state'];
     requireScan?: boolean;
+    overrideRequest?: LiveView['overrideRequest'];
   } = {},
 ): LiveView {
   const verification: Verification = {
@@ -277,6 +282,7 @@ export function serverLive(
       sessionId: SESSION.sessionId,
       activeSeq: component.seq,
       verification,
+      overrideRequest: opts.overrideRequest ?? null,
       scale,
       reading: null,
       evaluation: {
@@ -285,8 +291,11 @@ export function serverLive(
         remainingMg: targetMg,
         fillMg: 0,
         surplusMg: 0,
+        surplusPctTenths: 0,
         canConfirm: false,
         blockedBy: 'SCALE_OFFLINE',
+        recoveryActions: [],
+        overrideAvailable: false,
       },
     };
   }
@@ -310,10 +319,13 @@ export function serverLive(
           : zone === 'OK'
             ? null
             : 'UNDER_TOLERANCE';
+  const surplusMg = zone === 'OVER' ? weightMg - targetMg : 0;
+  const overrideAvailable = blockedBy === 'OVER_TOLERANCE' || blockedBy === 'UNDER_TOLERANCE';
   return {
     sessionId: SESSION.sessionId,
     activeSeq: component.seq,
     verification,
+    overrideRequest: opts.overrideRequest ?? null,
     scale,
     reading: { weightMg, stable: true, at: '2026-11-10T07:01:00.000Z' },
     evaluation: {
@@ -321,9 +333,21 @@ export function serverLive(
       zone,
       remainingMg: Math.max(targetMg - weightMg, 0),
       fillMg: Math.min(Math.max(weightMg, 0), barMaxMg),
-      surplusMg: zone === 'OVER' ? weightMg - targetMg : 0,
+      surplusMg,
+      surplusPctTenths:
+        surplusMg > 0 ? Math.floor((surplusMg * 1000 + Math.floor(targetMg / 2)) / targetMg) : 0,
       canConfirm: blockedBy === null,
       blockedBy,
+      recoveryActions:
+        zone === 'OVER'
+          ? [
+              'REMOVE_MATERIAL',
+              'RETARE',
+              'QUIT',
+              ...(overrideAvailable ? (['SUPERVISOR_OVERRIDE'] as const) : []),
+            ]
+          : [],
+      overrideAvailable,
     },
   };
 }

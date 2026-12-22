@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../../api/http';
-import { confirm, getRecipe, getSession, quit, retare, verifyScan } from '../../api/station';
-import type { SessionView } from '../../api/types';
+import {
+  cancelOverride,
+  confirm,
+  getRecipe,
+  getSession,
+  override,
+  quit,
+  requestOverride,
+  retare,
+  verifyScan,
+} from '../../api/station';
+import type { OverrideInput, SessionView } from '../../api/types';
 import { formatMg } from '../../format';
 import { useLiveWeight } from '../../hooks/useLiveWeight';
 import { useScannerInput } from '../../hooks/useScannerInput';
@@ -10,8 +20,10 @@ import { t } from '../../i18n/en';
 import { ActionKeys } from './ActionKeys';
 import { ComponentHeader } from './ComponentHeader';
 import { LiveDisplay } from './LiveDisplay';
+import { OverrideDialog, type OverrideOutcome } from './OverrideDialog';
 import { QuitDialog } from './QuitDialog';
 import { RecipeRail } from './RecipeRail';
+import { SurplusPanel } from './SurplusPanel';
 
 interface Props {
   session: SessionView;
@@ -50,6 +62,7 @@ export function WeighView({ session, onSession, onLeave }: Props) {
   const busyRef = useRef(false);
   const [message, setMessage] = useState<Message | null>(null);
   const [quitOpen, setQuitOpen] = useState(false);
+  const [overrideOpen, setOverrideOpen] = useState(false);
   /** Plan decision 1: the next component is on the scale just used, so it needs F2 first. */
   const [retareHintFor, setRetareHintFor] = useState<number | null>(null);
   const refreshingFor = useRef<number | null>(null);
@@ -110,7 +123,16 @@ export function WeighView({ session, onSession, onLeave }: Props) {
     [reread],
   );
 
-  const canConfirm = (live?.evaluation.canConfirm ?? false) && !quitOpen;
+  const dialogOpen = quitOpen || overrideOpen;
+  const canConfirm = (live?.evaluation.canConfirm ?? false) && !dialogOpen;
+  const overrideAvailable = (live?.evaluation.overrideAvailable ?? false) && !dialogOpen;
+
+  // Story 006/005 edge case: the weight came back into the band while the dialog is open. Adjusted
+  // during render (React's "adjusting state when props change" pattern), once per transition.
+  if (overrideOpen && active && live?.evaluation.zone === 'OK') {
+    setOverrideOpen(false);
+    setMessage({ kind: 'info', text: t('weigh.msg.backInBand'), seq: active.seq });
+  }
 
   const onConfirm = useCallback(() => {
     if (!active) return;
@@ -163,6 +185,70 @@ export function WeighView({ session, onSession, onLeave }: Props) {
   }, [active, run, session.sessionId, onLeave]);
   const onQuitNo = useCallback(() => setQuitOpen(false), []);
 
+  /** Supervisor override: the server records the request (every screen shows it), then the dialog. */
+  const onOverride = useCallback(() => {
+    if (!active) return;
+    void run(active.seq, async () => {
+      await requestOverride(session.sessionId, active.seq);
+      setOverrideOpen(true);
+    });
+  }, [active, run, session.sessionId]);
+
+  const onOverrideCancel = useCallback(() => {
+    setOverrideOpen(false);
+    if (active) void cancelOverride(session.sessionId, active.seq).catch(() => undefined);
+  }, [active, session.sessionId]);
+
+  /** Submits the PIN and reason. The PIN is passed through, never kept here or logged. */
+  const onOverrideSubmit = useCallback(
+    async (input: OverrideInput): Promise<OverrideOutcome> => {
+      if (!active || busyRef.current)
+        return { kind: 'error', text: t('weigh.msg.failed', { code: 'BUSY' }) };
+      busyRef.current = true;
+      setBusy(true);
+      try {
+        const result = await override(session.sessionId, active.seq, input);
+        refreshingFor.current = result.session.activeSeq ?? 0;
+        setOverrideOpen(false);
+        onSession(result.session);
+        const next = result.session.components.find((c) => c.seq === result.session.activeSeq);
+        setRetareHintFor(next && next.scale.scaleId === active.scale.scaleId ? next.seq : null);
+        setMessage({
+          kind: 'info',
+          seq: result.session.activeSeq,
+          text: t('weigh.msg.overridden', {
+            name: active.name,
+            weight: formatMg(result.record.actualMg, active.scale.uom),
+            uom: active.scale.uom,
+          }),
+        });
+        return { kind: 'done' };
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'INVALID_SUPERVISOR_PIN')
+          return { kind: 'invalid-pin' };
+        if (e instanceof ApiError && e.code === 'OVERRIDE_NOT_APPLICABLE') {
+          setOverrideOpen(false);
+          setMessage({ kind: 'info', text: t('weigh.msg.backInBand'), seq: active.seq });
+          return { kind: 'done' };
+        }
+        const m = await refusal(e, active.seq, reread);
+        if (
+          e instanceof ApiError &&
+          (e.code === 'ALREADY_CONFIRMED' || e.code === 'OUT_OF_SEQUENCE')
+        ) {
+          setOverrideOpen(false);
+          setMessage(m);
+          return { kind: 'done' };
+        }
+        return { kind: 'error', text: m.text };
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    },
+    [active, session.sessionId, onSession, reread],
+  );
+
   const onScan = useCallback(
     (code: string) => {
       if (!active) return;
@@ -182,7 +268,7 @@ export function WeighView({ session, onSession, onLeave }: Props) {
     [active, run, session.sessionId],
   );
 
-  const keysEnabled = active !== null && !quitOpen;
+  const keysEnabled = active !== null && !dialogOpen;
   useScannerInput(onScan, { enabled: keysEnabled });
   useWeighKeys(
     useMemo(
@@ -236,12 +322,17 @@ export function WeighView({ session, onSession, onLeave }: Props) {
       <section className="weigh" aria-label={active.name}>
         <ComponentHeader component={active} verification={verification} />
         <LiveDisplay component={active} live={live} liveErrorCode={errorCode} />
+        {live && (
+          <SurplusPanel evaluation={live.evaluation} uom={live.scale.uom ?? active.scale.uom} />
+        )}
         <ActionKeys
           canConfirm={canConfirm}
           busy={busy}
           onConfirm={onConfirm}
           onRetare={onRetare}
           onQuit={() => setQuitOpen(true)}
+          overrideAvailable={overrideAvailable}
+          onOverride={onOverride}
         />
         <div
           className={`weigh-msg ${shown?.kind ?? ''}`}
@@ -254,6 +345,24 @@ export function WeighView({ session, onSession, onLeave }: Props) {
       </section>
       {quitOpen && (
         <QuitDialog componentName={active.name} busy={busy} onYes={onQuitYes} onNo={onQuitNo} />
+      )}
+      {overrideOpen && (
+        <OverrideDialog
+          componentName={active.name}
+          weightLine={
+            live?.reading
+              ? t('override.weight', {
+                  weight: formatMg(live.reading.weightMg, active.scale.uom),
+                  uom: active.scale.uom,
+                  min: formatMg(active.minMg, active.scale.uom),
+                  max: formatMg(active.maxMg, active.scale.uom),
+                })
+              : ''
+          }
+          busy={busy}
+          onSubmit={onOverrideSubmit}
+          onCancel={onOverrideCancel}
+        />
       )}
     </div>
   );

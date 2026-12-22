@@ -28,7 +28,13 @@ export function RecipeRail({
       </div>
       <ol className="comps">
         {session.components.map((c) => (
-          <li key={c.seq} className="comp" data-state={c.state.toLowerCase()} data-seq={c.seq}>
+          <li
+            key={c.seq}
+            className="comp"
+            data-state={c.state.toLowerCase()}
+            data-seq={c.seq}
+            data-overridden={c.result === 'OVERRIDDEN' ? 'true' : undefined}
+          >
             <span
               className="swatch"
               aria-hidden="true"
@@ -46,7 +52,9 @@ export function RecipeRail({
               <br />
               <span className="st">
                 {c.state === 'CONFIRMED' && c.actualMg !== null
-                  ? t('weigh.actual', { weight: formatMg(c.actualMg, c.scale.uom) })
+                  ? t(c.result === 'OVERRIDDEN' ? 'weigh.actualOverridden' : 'weigh.actual', {
+                      weight: formatMg(c.actualMg, c.scale.uom),
+                    })
                   : t(`weigh.state.${c.state}`)}
               </span>
             </span>
