@@ -3,6 +3,8 @@
  * Pure and integer-only (NFR-6): every quantity is whole milligrams, no floating point.
  */
 import type { IdentityBlock } from './component-command-policy';
+import { overrideAvailable, recoveryActions, type RecoveryAction } from './override-policy';
+import { surplusMg, surplusPctTenths } from './surplus-policy';
 
 export type WeightZone = 'UNDER' | 'NEAR' | 'OK' | 'OVER';
 
@@ -48,10 +50,16 @@ export interface Evaluation {
   targetMg: number;
   minMg: number;
   maxMg: number;
-  /** weighed − target while OVER (FR-14 wording); 0 otherwise. Resolution: bolt 012 / WB-24. */
+  /** weighed − target while OVER (FR-14; U-08 decided in WB-24, ADR-005); 0 otherwise. */
   surplusMg: number;
+  /** The surplus in tenths of a percent of the target (2.6 % → 26); 0 unless OVER. */
+  surplusPctTenths: number;
   canConfirm: boolean;
   blockedBy: BlockedBy | null;
+  /** What the operator can do while OVER (story 008 AC4); empty otherwise. */
+  recoveryActions: RecoveryAction[];
+  /** A supervisor override could confirm this reading (D-08, both sides of the band). */
+  overrideAvailable: boolean;
 }
 
 export function toleranceBand(targetMg: number, toleranceMg: number): ToleranceBand {
@@ -88,8 +96,11 @@ export function evaluate(input: EvaluationInput): Evaluation {
       remainingMg: band.targetMg,
       fillMg: 0,
       surplusMg: 0,
+      surplusPctTenths: 0,
       canConfirm: false,
       blockedBy: 'SCALE_OFFLINE',
+      recoveryActions: [],
+      overrideAvailable: false,
     };
   }
 
@@ -109,14 +120,19 @@ export function evaluate(input: EvaluationInput): Evaluation {
             ? null
             : 'UNDER_TOLERANCE';
 
+  const surplus = surplusMg(weight, band);
+  const verdict = { zone, blockedBy };
   return {
     ...base,
     zone,
     remainingMg: Math.max(band.targetMg - weight, 0),
     fillMg: Math.min(Math.max(weight, 0), barMax),
-    surplusMg: zone === 'OVER' ? weight - band.targetMg : 0,
+    surplusMg: surplus,
+    surplusPctTenths: surplusPctTenths(surplus, band.targetMg),
     canConfirm: blockedBy === null,
     blockedBy,
+    recoveryActions: recoveryActions(verdict),
+    overrideAvailable: overrideAvailable(verdict),
   };
 }
 

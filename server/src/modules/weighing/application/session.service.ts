@@ -13,6 +13,7 @@ import {
   type RecipeLine,
 } from '../domain/weighing-session';
 import { OperatorRecord, OperatorRepository } from '../infrastructure/operator.repository';
+import { SupervisorRecord, SupervisorRepository } from '../infrastructure/supervisor.repository';
 import {
   OpenSessionExistsError,
   SessionRepository,
@@ -45,11 +46,17 @@ export class SessionService {
     private readonly scales: ScaleCatalog,
     private readonly config: AppConfig,
     private readonly activationTare: ActivationTare,
+    private readonly supervisors: SupervisorRepository,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   listOperators(): Promise<OperatorRecord[]> {
     return this.operators.list();
+  }
+
+  /** Supervisors for the override dialog (bolt 012): id, name and default only, never a hash. */
+  listSupervisors(): Promise<SupervisorRecord[]> {
+    return this.supervisors.list();
   }
 
   async start(batchId: string, operatorId: string): Promise<StartResult> {

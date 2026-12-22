@@ -79,6 +79,15 @@ export interface ScenarioOperator {
   isDefault: boolean;
 }
 
+/** A supervisor who may authorise an override (D-12, bolt 012). Only the PIN's scrypt hash. */
+export interface ScenarioSupervisor {
+  supervisorId: string;
+  name: string;
+  pinHash: string;
+  /** Preselected in the override dialog; exactly one when the list is not empty. */
+  isDefault: boolean;
+}
+
 export interface TrainingScenario {
   scenario: string;
   version: number;
@@ -87,6 +96,7 @@ export interface TrainingScenario {
   /** WeighingMS-owned master data (not a dummy): containers and their assignments. */
   weighingms: {
     operators: ScenarioOperator[];
+    supervisors?: ScenarioSupervisor[];
     containers: ScenarioContainer[];
     containerAssignments: ScenarioContainerAssignment[];
   };
@@ -139,6 +149,24 @@ export function assertValidScenario(scenario: TrainingScenario): void {
   }
   if (operators.length > 0 && operators.filter((o) => o.isDefault === true).length !== 1) {
     throw new Error('Exactly one operator must be the default (isDefault: true)');
+  }
+
+  const supervisors = scenario.weighingms?.supervisors ?? [];
+  const supervisorIds = new Set<string>();
+  for (const supervisor of supervisors) {
+    if (supervisorIds.has(supervisor.supervisorId)) {
+      throw new Error(`Duplicate supervisorId ${supervisor.supervisorId}`);
+    }
+    supervisorIds.add(supervisor.supervisorId);
+    if (!supervisor.name?.trim()) throw new Error(`${supervisor.supervisorId}: name is required`);
+    if (
+      !/^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(supervisor.pinHash ?? '')
+    ) {
+      throw new Error(`${supervisor.supervisorId}: pinHash must be a scrypt hash, never a PIN`);
+    }
+  }
+  if (supervisors.length > 0 && supervisors.filter((s) => s.isDefault === true).length !== 1) {
+    throw new Error('Exactly one supervisor must be the default (isDefault: true)');
   }
 
   const containerIds = new Set<string>();

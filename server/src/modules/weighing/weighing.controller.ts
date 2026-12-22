@@ -13,6 +13,7 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -30,6 +31,9 @@ import {
   ConfirmResultDto,
   LiveViewDto,
   OperatorListDto,
+  OverrideDto,
+  OverrideRequestResultDto,
+  SupervisorListDto,
   QuitResultDto,
   RetareResultDto,
   SessionViewDto,
@@ -195,6 +199,81 @@ export class WeighingController {
     @Param('seq', seqPipe) seq: number,
   ): Promise<QuitResultDto> {
     return this.commands.quit(sessionId, positive(seq));
+  }
+
+  @Get('supervisors')
+  @ApiOperation({ summary: 'Supervisors for the override dialog (D-12); never a PIN or hash' })
+  @ApiOkResponse({ type: SupervisorListDto })
+  async listSupervisors(): Promise<SupervisorListDto> {
+    return { items: await this.sessions.listSupervisors() };
+  }
+
+  @Post('sessions/:sessionId/components/:seq/override-request')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Ask for a supervisor (story 009 AC6)',
+    description:
+      'Only while an override would apply (out of tolerance, on a fresh reading). Every screen ' +
+      'then shows "OVERRIDE REQUESTED — AWAITING SUPERVISOR". Logged as OVERRIDE_REQUESTED.',
+  })
+  @ApiOkResponse({ type: OverrideRequestResultDto })
+  @ApiNotFoundResponse({ description: 'SESSION_NOT_FOUND, COMPONENT_NOT_FOUND' })
+  @ApiConflictResponse({
+    description: `${SEQUENCE_409}, CONTAINER_MISSING, IDENTITY_NOT_VERIFIED, OVERRIDE_NOT_APPLICABLE`,
+  })
+  @ApiUnprocessableEntityResponse({ description: 'OUT_OF_RANGE' })
+  @ApiServiceUnavailableResponse({ description: 'SCALE_UNAVAILABLE' })
+  requestOverride(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('seq', seqPipe) seq: number,
+  ): Promise<OverrideRequestResultDto> {
+    return this.commands.requestOverride(sessionId, positive(seq));
+  }
+
+  @Post('sessions/:sessionId/components/:seq/override-request/cancel')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Withdraw the request for a supervisor (idempotent)',
+    description: 'A POST action, not DELETE: the station API has no PUT/PATCH/DELETE (C-01 guard).',
+  })
+  @ApiOkResponse({ type: OverrideRequestResultDto })
+  @ApiNotFoundResponse({ description: 'SESSION_NOT_FOUND, COMPONENT_NOT_FOUND' })
+  @ApiConflictResponse({ description: SEQUENCE_409 })
+  cancelOverride(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('seq', seqPipe) seq: number,
+  ): Promise<OverrideRequestResultDto> {
+    return this.commands.cancelOverride(sessionId, positive(seq));
+  }
+
+  @Post('sessions/:sessionId/components/:seq/override')
+  @ApiOperation({
+    summary: 'Supervisor override: confirm an out-of-tolerance weight (story 009, ADR-005)',
+    description:
+      'Supervisor id, PIN and a mandatory reason. The server re-reads the scale; the record ' +
+      'result is OVERRIDDEN. The PIN is never logged or returned (NFR-13).',
+  })
+  @ApiCreatedResponse({ type: ConfirmResultDto })
+  @ApiBadRequestResponse({ description: 'VALIDATION_FAILED (e.g. empty reason)' })
+  @ApiForbiddenResponse({ description: 'INVALID_SUPERVISOR_PIN (logged as OVERRIDE_REFUSED)' })
+  @ApiNotFoundResponse({ description: 'SESSION_NOT_FOUND, COMPONENT_NOT_FOUND' })
+  @ApiConflictResponse({
+    description: `${SEQUENCE_409}, CONTAINER_MISSING, IDENTITY_NOT_VERIFIED, OVERRIDE_NOT_APPLICABLE`,
+  })
+  @ApiUnprocessableEntityResponse({ description: 'OUT_OF_RANGE' })
+  @ApiServiceUnavailableResponse({ description: 'SCALE_UNAVAILABLE' })
+  override(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('seq', seqPipe) seq: number,
+    @Body() body: OverrideDto,
+  ): Promise<ConfirmResultDto> {
+    return this.commands.override(
+      sessionId,
+      positive(seq),
+      body.supervisorId,
+      body.pin,
+      body.reason,
+    );
   }
 
   @Get('status')

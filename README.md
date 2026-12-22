@@ -58,6 +58,17 @@ npm run check   # Prettier check, ESLint (type-aware), TypeScript, Jest (server)
 | `client/src/api` | The typed API client, the only code that calls `fetch` (ESLint rule + architecture test); server errors arrive as `ApiError` with the server's code |
 | `client/src/i18n/en.ts` | Every operator-facing string (English) |
 
+## Training accounts
+
+Training-grade identities from `server/prisma/seed/training-scenario.json` (D-12, T-03). They are **not** production security.
+
+| Who | Id | Use |
+|-----|----|-----|
+| Operator R. Karim · Shift A | `OP-01` | Chosen at start-up |
+| Training Supervisor | `SUP-01` | Supervisor override (bolt 012): **training PIN `2468`** |
+
+The seed file stores only the PIN's scrypt hash; the PIN is never logged or returned by the API. To change the training PIN, hash the new one with the server's `ScryptPinHasher` (`server/src/modules/weighing/infrastructure/scrypt-pin-hasher.ts`), put the hash in the scenario's `weighingms.supervisors[].pinHash`, update this table and run `npm run db:seed`.
+
 ## Training-only controls (`/api/_sim`)
 
 These drive the dummies for demos and failure tests. They do not exist in the real systems, and

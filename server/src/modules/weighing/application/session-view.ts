@@ -26,6 +26,10 @@ export interface SessionComponentView {
   /** The confirmed net weight ("✓ 1241.5"); null until CONFIRMED. */
   actualMg: number | null;
   verification: { state: VerificationState; scannedCode: string | null; at: string | null };
+  /** IN_TOLERANCE or OVERRIDDEN once confirmed (bolt 012); null before. */
+  result: 'IN_TOLERANCE' | 'OVERRIDDEN' | null;
+  /** "OVERRIDE REQUESTED — AWAITING SUPERVISOR" (story 009 AC6). */
+  overrideRequest: { requestedAt: string; operatorId: string } | null;
 }
 
 /** What the station shows for a session (top bar, rail, active component). */
@@ -78,6 +82,11 @@ export function toSessionView(
           state: c.verification.state,
           scannedCode: c.verification.scannedCode,
           at: c.verification.at?.toISOString() ?? null,
+        },
+        result: c.result,
+        overrideRequest: c.overrideRequest && {
+          requestedAt: c.overrideRequest.requestedAt.toISOString(),
+          operatorId: c.overrideRequest.operatorId,
         },
       };
     }),

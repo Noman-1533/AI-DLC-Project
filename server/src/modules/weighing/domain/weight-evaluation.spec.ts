@@ -149,6 +149,9 @@ describe('weight evaluation (story 003, WB-22) - integer mg only', () => {
         surplusMg: 0,
         canConfirm: false,
         blockedBy: 'SCALE_OFFLINE',
+        surplusPctTenths: 0,
+        recoveryActions: [],
+        overrideAvailable: false,
       });
     });
   });

@@ -9,6 +9,10 @@ import {
   SessionComponent,
   startComponents,
   UNVERIFIED,
+  liveTransition,
+  overrideComponent,
+  withCleared,
+  withOverrideRequest,
   withVerification,
 } from './weighing-session';
 
@@ -32,6 +36,9 @@ const component = (seq: number, state: SessionComponent['state']): SessionCompon
   verification: UNVERIFIED,
   actualMg: null,
   confirmedAt: null,
+  result: null,
+  overshootStartedAt: null,
+  overrideRequest: null,
 });
 
 describe('WeighingSession aggregate (story 001)', () => {
@@ -133,6 +140,9 @@ describe('WeighingSession commands (bolt 010: stories 005-007)', () => {
     verification: UNVERIFIED,
     actualMg: null,
     confirmedAt: null,
+    result: null,
+    overshootStartedAt: null,
+    overrideRequest: null,
   };
   const at = new Date('2026-11-11T10:00:00.000Z');
   const context = {
@@ -171,6 +181,8 @@ describe('WeighingSession commands (bolt 010: stories 005-007)', () => {
       stable: true,
       operatorId: 'OP-01',
       confirmedAt: at,
+      supervisorId: null,
+      overrideReason: null,
     });
   });
 
@@ -247,5 +259,115 @@ describe('WeighingSession commands (bolt 010: stories 005-007)', () => {
   it('a new session starts every component UNVERIFIED, with no actual weight', () => {
     const [first] = startComponents([line(1)], () => 'scale-3kg');
     expect(first).toMatchObject({ verification: UNVERIFIED, actualMg: null, confirmedAt: null });
+  });
+});
+
+describe('overshoot episode, override request and override (bolt 012)', () => {
+  const at = new Date('2026-12-22T10:00:00.000Z');
+  const active = (over: Partial<SessionComponent> = {}): SessionComponent => ({
+    ...component(3, 'ACTIVE'),
+    containerId: 'C-12',
+    tareMg: 214_000,
+    ...over,
+  });
+
+  it('liveTransition: opens an episode on the first OVER, closes it when leaving OVER', () => {
+    expect(liveTransition(active(), 'OVER')).toEqual({
+      openEpisode: true,
+      closeEpisode: false,
+      dropRequest: false,
+    });
+    const open = active({ overshootStartedAt: at });
+    expect(liveTransition(open, 'OVER').openEpisode).toBe(false); // once per episode
+    expect(liveTransition(open, 'OK').closeEpisode).toBe(true);
+    expect(liveTransition(open, 'NEAR').closeEpisode).toBe(true);
+    expect(liveTransition(open, null)).toEqual({
+      openEpisode: false,
+      closeEpisode: false,
+      dropRequest: false,
+    }); // offline changes nothing
+  });
+
+  it('liveTransition: an override request is dropped only once the weight is back in the band', () => {
+    const requested = active({ overrideRequest: { requestedAt: at, operatorId: 'OP-01' } });
+    expect(liveTransition(requested, 'OK').dropRequest).toBe(true);
+    expect(liveTransition(requested, 'OVER').dropRequest).toBe(false);
+    expect(liveTransition(requested, 'UNDER').dropRequest).toBe(false);
+    expect(liveTransition(active(), 'OK').dropRequest).toBe(false);
+  });
+
+  it('withCleared / withOverrideRequest touch only the component named', () => {
+    const both = [
+      active({ overshootStartedAt: at, overrideRequest: { requestedAt: at, operatorId: 'OP-01' } }),
+      { ...component(4, 'PENDING'), overshootStartedAt: at },
+    ];
+    const cleared = withCleared(both, 3);
+    expect(cleared[0]).toMatchObject({ overshootStartedAt: null, overrideRequest: null });
+    expect(cleared[1].overshootStartedAt).toEqual(at);
+    expect(withCleared(both, 3, { request: true })[0].overshootStartedAt).toEqual(at);
+    expect(withCleared(both, 3, { episode: true })[0]).toMatchObject({
+      overshootStartedAt: null,
+      overrideRequest: { operatorId: 'OP-01' },
+    });
+    const request = { requestedAt: at, operatorId: 'OP-01' };
+    expect(withOverrideRequest([active()], 3, request)[0].overrideRequest).toEqual(request);
+    expect(withOverrideRequest(both, 3, null)[0].overrideRequest).toBeNull();
+  });
+
+  it('a quit closes the episode and drops the request', () => {
+    const q = abandonComponent(
+      [
+        active({
+          overshootStartedAt: at,
+          overrideRequest: { requestedAt: at, operatorId: 'OP-01' },
+        }),
+      ],
+      3,
+      96_400,
+      'OP-01',
+    );
+    expect(q.components[0]).toMatchObject({ overshootStartedAt: null, overrideRequest: null });
+  });
+
+  it('override: an OVERRIDDEN record with supervisor and reason, the OVERRIDE event, progression', () => {
+    const o = overrideComponent(
+      [active({ overshootStartedAt: at }), component(4, 'PENDING')],
+      3,
+      { weightMg: 96_400, stable: true },
+      {
+        recordId: 'R-9',
+        sessionId: 'S-1',
+        batchId: 'B-24187',
+        operatorId: 'OP-01',
+        confirmedAt: at,
+      },
+      { supervisorId: 'SUP-01', reason: 'Re-dye agreed with the dyer' },
+      { surplusMg: 2_400 },
+    );
+    expect(o.record).toMatchObject({
+      result: 'OVERRIDDEN',
+      actualMg: 96_400,
+      supervisorId: 'SUP-01',
+      overrideReason: 'Re-dye agreed with the dyer',
+    });
+    expect(o.components[0]).toMatchObject({
+      state: 'CONFIRMED',
+      result: 'OVERRIDDEN',
+      overshootStartedAt: null,
+    });
+    expect(o.next?.seq).toBe(4);
+    expect(o.event.payload).toMatchObject({ result: 'OVERRIDDEN', nextActiveSeq: 4 });
+    expect(o.overrideEvent).toEqual({
+      type: 'OVERRIDE',
+      operatorId: 'OP-01',
+      payload: {
+        seq: 3,
+        recordId: 'R-9',
+        supervisorId: 'SUP-01',
+        reason: 'Re-dye agreed with the dyer',
+        actualMg: 96_400,
+        surplusMg: 2_400,
+      },
+    });
   });
 });

@@ -91,6 +91,15 @@ export class SessionComponentDto {
   @ApiProperty({ example: null, nullable: true, type: Number, description: 'Set when CONFIRMED' })
   actualMg: number | null;
   @ApiProperty({ type: VerificationDto }) verification: VerificationDto;
+  @ApiProperty({ enum: ['IN_TOLERANCE', 'OVERRIDDEN'], nullable: true, example: null })
+  result: string | null;
+  @ApiProperty({ type: () => ComponentOverrideRequestDto, nullable: true })
+  overrideRequest: ComponentOverrideRequestDto | null;
+}
+
+class ComponentOverrideRequestDto {
+  @ApiProperty({ format: 'date-time' }) requestedAt: string;
+  @ApiProperty({ example: 'OP-01' }) operatorId: string;
 }
 
 export class SessionViewDto {
@@ -141,6 +150,22 @@ class EvaluationDto {
   @ApiProperty({ example: false }) canConfirm: boolean;
   @ApiProperty({ enum: BLOCKED, nullable: true, example: 'UNDER_TOLERANCE' })
   blockedBy: string | null;
+  @ApiProperty({ example: 0, description: 'Surplus in tenths of a percent of target (26 = 2.6 %)' })
+  surplusPctTenths: number;
+  @ApiProperty({
+    enum: ['REMOVE_MATERIAL', 'RETARE', 'QUIT', 'SUPERVISOR_OVERRIDE'],
+    isArray: true,
+    example: [],
+    description: 'Recovery actions while OVER (ADR-005); empty otherwise',
+  })
+  recoveryActions: string[];
+  @ApiProperty({ example: false, description: 'A supervisor override could confirm this reading' })
+  overrideAvailable: boolean;
+}
+
+export class OverrideRequestViewDto {
+  @ApiProperty({ format: 'date-time' }) requestedAt: string;
+  @ApiProperty({ example: 'OP-01' }) operatorId: string;
 }
 
 export class LiveViewDto {
@@ -156,6 +181,12 @@ export class LiveViewDto {
   activeSeq: number | null;
   @ApiProperty({ type: VerificationDto, nullable: true })
   verification: VerificationDto | null;
+  @ApiProperty({
+    type: OverrideRequestViewDto,
+    nullable: true,
+    description: 'Set while "OVERRIDE REQUESTED — AWAITING SUPERVISOR"',
+  })
+  overrideRequest: OverrideRequestViewDto | null;
   @ApiProperty({ type: LiveScaleDto, nullable: true }) scale: LiveScaleDto | null;
   @ApiProperty({ type: LiveReadingDto, nullable: true }) reading: LiveReadingDto | null;
   @ApiProperty({ type: EvaluationDto, nullable: true }) evaluation: EvaluationDto | null;
@@ -190,6 +221,11 @@ export class VerifyResultDto {
 
 class RecordOperatorDto extends SessionOperatorDto {}
 
+class RecordSupervisorDto {
+  @ApiProperty({ example: 'SUP-01' }) supervisorId: string;
+  @ApiProperty({ example: 'Training Supervisor' }) name: string;
+}
+
 export class WeighingRecordDto {
   @ApiProperty({ format: 'uuid' }) recordId: string;
   @ApiProperty({ format: 'uuid' }) sessionId: string;
@@ -206,7 +242,11 @@ export class WeighingRecordDto {
   @ApiProperty({ example: 94000 }) targetMg: number;
   @ApiProperty({ example: 93500 }) tolMinMg: number;
   @ApiProperty({ example: 94500 }) tolMaxMg: number;
-  @ApiProperty({ enum: ['IN_TOLERANCE'], example: 'IN_TOLERANCE' }) result: string;
+  @ApiProperty({ enum: ['IN_TOLERANCE', 'OVERRIDDEN'], example: 'IN_TOLERANCE' }) result: string;
+  @ApiProperty({ type: () => RecordSupervisorDto, nullable: true, description: 'OVERRIDDEN only' })
+  supervisor: RecordSupervisorDto | null;
+  @ApiProperty({ nullable: true, type: String, example: null, description: 'OVERRIDDEN only' })
+  overrideReason: string | null;
   @ApiProperty({ example: true, description: 'Stored only; does not gate confirmation' })
   stable: boolean;
   @ApiProperty({ type: RecordOperatorDto }) operator: RecordOperatorDto;
@@ -250,4 +290,47 @@ export class StationStatusDto {
   @ApiProperty({ type: DeviceHealthDto }) scanner: DeviceHealthDto;
   @ApiProperty({ type: DeviceHealthDto }) printer: DeviceHealthDto;
   @ApiProperty({ type: DeviceHealthDto }) orgatex: DeviceHealthDto;
+}
+
+// ─── bolt 012: supervisor override ───────────────────────────────────────────
+
+export class SupervisorDto {
+  @ApiProperty({ example: 'SUP-01' }) supervisorId: string;
+  @ApiProperty({ example: 'Training Supervisor' }) name: string;
+  @ApiProperty({ example: true, description: 'Preselected in the override dialog' })
+  isDefault: boolean;
+}
+
+export class SupervisorListDto {
+  @ApiProperty({ type: [SupervisorDto] }) items: SupervisorDto[];
+}
+
+/** Never logged; validation messages never include the submitted values (NFR-13). */
+export class OverrideDto {
+  @ApiProperty({ example: 'SUP-01', description: 'From GET /api/station/supervisors' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  supervisorId: string;
+
+  @ApiProperty({ description: 'The supervisor PIN: 4-12 digits. Never logged or returned.' })
+  @IsString()
+  @Matches(/^\d{4,12}$/, { message: 'pin must be 4-12 digits' })
+  pin: string;
+
+  @ApiProperty({ example: 'Over by 0.6 g; batch is a re-dye, agreed with the dyer' })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @IsNotEmpty({ message: 'reason must not be empty' })
+  @MaxLength(200, { message: 'reason must be at most 200 characters' })
+  @Matches(/^[^\x00-\x1F\x7F]+$/, { message: 'reason must contain printable characters only' })
+  reason: string;
+}
+
+export class OverrideRequestResultDto {
+  @ApiProperty({ example: 3 }) seq: number;
+  @ApiProperty({ type: OverrideRequestViewDto, nullable: true })
+  overrideRequest: OverrideRequestViewDto | null;
+  @ApiPropertyOptional({ example: 96400, description: 'The reading the request was accepted on' })
+  weightMg?: number;
 }

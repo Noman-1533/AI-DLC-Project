@@ -11,7 +11,10 @@ import { ScaleCatalog } from './application/scale-catalog';
 import { SessionService } from './application/session.service';
 import { StationStatusService } from './application/station-status.service';
 import { OperatorRepository } from './infrastructure/operator.repository';
+import { ScryptPinHasher } from './infrastructure/scrypt-pin-hasher';
 import { SessionRepository } from './infrastructure/session.repository';
+import { SupervisorRepository } from './infrastructure/supervisor.repository';
+import { PIN_HASHER } from './application/pin-hasher';
 import { WeighingRecordRepository } from './infrastructure/weighing-record.repository';
 import { WeighingController } from './weighing.controller';
 
@@ -38,6 +41,8 @@ import { WeighingController } from './weighing.controller';
     SessionRepository,
     OperatorRepository,
     WeighingRecordRepository,
+    SupervisorRepository,
+    { provide: PIN_HASHER, useClass: ScryptPinHasher },
   ],
 })
 export class WeighingModule {}

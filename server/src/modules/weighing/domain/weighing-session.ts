@@ -4,7 +4,13 @@
  * unconfirmed, exactly one is ACTIVE - the lowest seq not CONFIRMED - every lower seq is CONFIRMED
  * and every higher one PENDING; none is ACTIVE once all are CONFIRMED.
  */
-import { buildRecord, type RecordContext, type WeighingRecordDraft } from './weighing-record';
+import {
+  buildRecord,
+  type OverrideAuthorisation,
+  type RecordContext,
+  type WeighingRecordDraft,
+  type WeighingResult,
+} from './weighing-record';
 
 export type SessionStatus = 'ACTIVE' | 'COMPLETE';
 export type ComponentState = 'PENDING' | 'ACTIVE' | 'CONFIRMED';
@@ -17,7 +23,12 @@ export type SessionEventType =
   | 'SCAN_MISMATCH'
   | 'COMPONENT_CONFIRMED'
   | 'CONFIRM_BLOCKED'
-  | 'ABANDON';
+  | 'ABANDON'
+  | 'OVERSHOOT'
+  | 'OVERRIDE_REQUESTED'
+  | 'OVERRIDE_CANCELLED'
+  | 'OVERRIDE'
+  | 'OVERRIDE_REFUSED';
 export type VerificationState = 'UNVERIFIED' | 'VERIFIED' | 'MISMATCH';
 
 /** The ACTIVE component's identity after the last verify scan (story 005). */
@@ -51,6 +62,17 @@ export interface SessionComponent extends RecipeLine {
   /** The confirmed net weight; null until CONFIRMED. */
   actualMg: number | null;
   confirmedAt: Date | null;
+  /** The record's result once CONFIRMED (IN_TOLERANCE or OVERRIDDEN); null before. */
+  result: WeighingResult | null;
+  /** Start of the open overshoot episode (bolt 012); null when none is open. */
+  overshootStartedAt: Date | null;
+  /** "OVERRIDE REQUESTED — AWAITING SUPERVISOR" (story 009 AC6); null when none. */
+  overrideRequest: OverrideRequest | null;
+}
+
+export interface OverrideRequest {
+  requestedAt: Date;
+  operatorId: string;
 }
 
 export interface SessionEvent {
@@ -82,6 +104,9 @@ export function startComponents(
       verification: UNVERIFIED,
       actualMg: null,
       confirmedAt: null,
+      result: null,
+      overshootStartedAt: null,
+      overrideRequest: null,
     }));
 }
 
@@ -154,10 +179,11 @@ export function confirmComponent(
   seq: number,
   reading: { weightMg: number; stable: boolean },
   context: RecordContext,
+  override: OverrideAuthorisation | null = null,
 ): Confirmation {
   const current = components.find((c) => c.seq === seq);
   if (current?.state !== 'ACTIVE') throw new Error(`Component ${seq} is not the active one`);
-  const record = buildRecord(current, reading, context);
+  const record = buildRecord(current, reading, context, override);
   const confirmed = components.map((c) =>
     c.seq === seq
       ? {
@@ -165,6 +191,9 @@ export function confirmComponent(
           state: 'CONFIRMED' as const,
           actualMg: reading.weightMg,
           confirmedAt: context.confirmedAt,
+          result: record.result,
+          overshootStartedAt: null,
+          overrideRequest: null,
         }
       : c,
   );
@@ -208,7 +237,86 @@ export function abandonComponent(
   operatorId: string,
 ): { components: SessionComponent[]; event: SessionEvent } {
   return {
-    components: withVerification(components, seq, UNVERIFIED),
+    components: withCleared(withVerification(components, seq, UNVERIFIED), seq),
     event: { type: 'ABANDON', operatorId, payload: { seq, discardedMg } },
+  };
+}
+
+/**
+ * Closes the component's overshoot episode and drops its override request (bolt 012): on a
+ * re-tare or a quit, and when the weight has left the over state.
+ */
+export function withCleared(
+  components: readonly SessionComponent[],
+  seq: number,
+  what: { episode?: boolean; request?: boolean } = { episode: true, request: true },
+): SessionComponent[] {
+  return components.map((c) =>
+    c.seq === seq
+      ? {
+          ...c,
+          overshootStartedAt: what.episode ? null : c.overshootStartedAt,
+          overrideRequest: what.request ? null : c.overrideRequest,
+        }
+      : c,
+  );
+}
+
+/** Sets (or clears) the override request of component `seq` (story 009 AC6). */
+export function withOverrideRequest(
+  components: readonly SessionComponent[],
+  seq: number,
+  request: OverrideRequest | null,
+): SessionComponent[] {
+  return components.map((c) => (c.seq === seq ? { ...c, overrideRequest: request } : c));
+}
+
+/**
+ * What the live view must change for the active component, given the server's evaluation
+ * (story 008 AC6, model decision 2): open an episode on the first OVER reading, close it when the
+ * reading is no longer OVER, and drop an override request once the weight is back in the band.
+ * An offline reading (zone null) changes nothing.
+ */
+export function liveTransition(
+  component: Pick<SessionComponent, 'overshootStartedAt' | 'overrideRequest'>,
+  zone: 'UNDER' | 'NEAR' | 'OK' | 'OVER' | null,
+): { openEpisode: boolean; closeEpisode: boolean; dropRequest: boolean } {
+  if (zone === null) return { openEpisode: false, closeEpisode: false, dropRequest: false };
+  const over = zone === 'OVER';
+  return {
+    openEpisode: over && component.overshootStartedAt === null,
+    closeEpisode: !over && component.overshootStartedAt !== null,
+    dropRequest: zone === 'OK' && component.overrideRequest !== null,
+  };
+}
+
+/**
+ * A supervisor override (story 009, ADR-005): the confirmation with result OVERRIDDEN, plus the
+ * OVERRIDE event carrying the authorisation. The caller has checked sequence, reason, container,
+ * identity, applicability and the PIN. Never takes or returns a PIN.
+ */
+export function overrideComponent(
+  components: readonly SessionComponent[],
+  seq: number,
+  reading: { weightMg: number; stable: boolean },
+  context: RecordContext,
+  authorisation: OverrideAuthorisation,
+  surplus: { surplusMg: number },
+): Confirmation & { overrideEvent: SessionEvent } {
+  const confirmation = confirmComponent(components, seq, reading, context, authorisation);
+  return {
+    ...confirmation,
+    overrideEvent: {
+      type: 'OVERRIDE',
+      operatorId: context.operatorId,
+      payload: {
+        seq,
+        recordId: confirmation.record.recordId,
+        supervisorId: authorisation.supervisorId,
+        reason: authorisation.reason,
+        actualMg: reading.weightMg,
+        surplusMg: surplus.surplusMg,
+      },
+    },
   };
 }

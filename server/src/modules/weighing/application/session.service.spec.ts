@@ -12,6 +12,7 @@ import {
   type SessionRepository,
   type StoredSession,
 } from '../infrastructure/session.repository';
+import type { SupervisorRepository } from '../infrastructure/supervisor.repository';
 import type { ActivationTare } from './activation-tare';
 import type { ScaleCatalog } from './scale-catalog';
 import { SessionService } from './session.service';
@@ -72,6 +73,9 @@ const stored = (status: StoredSession['status'] = 'ACTIVE'): StoredSession => ({
       verification: { state: 'UNVERIFIED', scannedCode: null, at: null },
       actualMg: null,
       confirmedAt: null,
+      result: null,
+      overshootStartedAt: null,
+      overrideRequest: null,
       colour: null,
     },
   ],
@@ -84,6 +88,9 @@ describe('SessionService (mocked ports)', () => {
   let batches: { select: jest.Mock };
   let service: SessionService;
   let activationTare: { tare: jest.Mock };
+  const supervisors = {
+    list: jest.fn().mockResolvedValue([{ supervisorId: 'SUP-01', name: 'S', isDefault: true }]),
+  };
 
   beforeAll(() => Logger.overrideLogger(false));
   beforeEach(() => {
@@ -114,6 +121,7 @@ describe('SessionService (mocked ports)', () => {
       scales as unknown as ScaleCatalog,
       { scaleThresholdMg: 2_000_000 } as AppConfig,
       activationTare as unknown as ActivationTare,
+      supervisors as unknown as SupervisorRepository,
       { now: () => Date.parse('2026-11-10T08:00:00Z') },
     );
   });

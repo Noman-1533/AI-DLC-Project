@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-11-10T11:47:16Z
-total_decisions: 3
+last_updated: 2026-12-22T16:33:14Z
+total_decisions: 5
 ---
 
 # Decision Index
@@ -30,6 +30,14 @@ Use this to find relevant prior decisions when working on related features.
 - **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
 
 -->
+
+### ADR-005: Overshoot is blocked and recovered by the operator; no recipe recalculation (Workbook Step 24)
+- **Status**: accepted
+- **Date**: 2026-12-22
+- **Bolt**: 012-weighing-session (004-weighing-session)
+- **Path**: `bolts/012-weighing-session/adr-005-overshoot-block-and-recover.md`
+- **Summary**: The prototype shows overshoot as a business question, and its proposed recalculation rests on the unconfirmed assumption A-08. An over-tolerance component stays unconfirmed until the operator removes material, re-tares, quits or gets a supervisor override (OVERRIDDEN); no target is ever recalculated, surplus is measured above the target, and an override is allowed on both sides of the band.
+- **Read when**: Working on overshoot, surplus, the overshoot panel, supervisor override, recipe targets after start, write-back totals or tickets with overridden components, or a request to add surplus compensation
 
 ### ADR-004: Weighing records and audit events are insert-only, enforced by a database trigger written in raw SQL
 - **Status**: accepted

@@ -10,6 +10,7 @@ import {
   type SessionRepository,
   type StoredSession,
 } from '../infrastructure/session.repository';
+import type { SupervisorRepository } from '../infrastructure/supervisor.repository';
 import type { WeighingRecordRepository } from '../infrastructure/weighing-record.repository';
 import { ActivationTare } from './activation-tare';
 import { ComponentCommandsService } from './component-commands.service';
@@ -34,6 +35,9 @@ const yellow = (over: Partial<SessionComponent> = {}): SessionComponent => ({
   verification: UNVERIFIED,
   actualMg: null,
   confirmedAt: null,
+  result: null,
+  overshootStartedAt: null,
+  overrideRequest: null,
   ...over,
 });
 
@@ -64,6 +68,8 @@ describe('ComponentCommandsService (mocked ports)', () => {
   let batches: { getQueue: jest.Mock };
   let gateway: { readWeight: jest.Mock; tare: jest.Mock };
   let config: { requireDyestuffScan: boolean };
+  let supervisors: { findWithHash: jest.Mock };
+  let pins: { hash: jest.Mock; verify: jest.Mock };
   let service: ComponentCommandsService;
 
   beforeAll(() => Logger.overrideLogger(false));
@@ -81,6 +87,21 @@ describe('ComponentCommandsService (mocked ports)', () => {
       tare: jest.fn().mockResolvedValue(reading(0)),
     };
     config = { requireDyestuffScan: false };
+    supervisors = {
+      findWithHash: jest.fn((id: string) =>
+        Promise.resolve(
+          id === 'SUP-01'
+            ? { supervisorId: 'SUP-01', name: 'Training Supervisor', pinHash: 'H' }
+            : null,
+        ),
+      ),
+    };
+    pins = {
+      hash: jest.fn().mockResolvedValue('DUMMY'),
+      verify: jest.fn((pin: string, hash: string) =>
+        Promise.resolve(hash === 'H' && pin === '2468'),
+      ),
+    };
     const scales = {
       describe: jest
         .fn()
@@ -98,6 +119,8 @@ describe('ComponentCommandsService (mocked ports)', () => {
       scales as unknown as ScaleCatalog,
       new ActivationTare(gateway as unknown as ScaleGateway),
       config as AppConfig,
+      supervisors as unknown as SupervisorRepository,
+      pins,
       gateway as unknown as ScaleGateway,
       { now: () => NOW },
     );
@@ -235,6 +258,76 @@ describe('ComponentCommandsService (mocked ports)', () => {
         scannedCode: 'DYE-4471',
         at: '2026-11-11T10:00:00.000Z',
       });
+    });
+  });
+
+  describe('override (bolt 012)', () => {
+    const atWeight = (weightMg: number) =>
+      gateway.readWeight.mockResolvedValue({ ...reading(weightMg) });
+
+    it('an all-space reason is refused by the service itself, before any device call', async () => {
+      await expect(service.override('S-1', 3, 'SUP-01', '2468', '   ')).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED',
+      });
+      expect(gateway.readWeight).not.toHaveBeenCalled();
+    });
+
+    it('an unknown supervisor is verified against one cached dummy hash, then refused like a wrong PIN', async () => {
+      atWeight(96_400);
+      await expect(service.override('S-1', 3, 'SUP-X', '2468', 'r')).rejects.toMatchObject({
+        code: 'INVALID_SUPERVISOR_PIN',
+      });
+      await expect(service.override('S-1', 3, 'SUP-X', '2468', 'r')).rejects.toMatchObject({
+        code: 'INVALID_SUPERVISOR_PIN',
+      });
+      expect(pins.hash).toHaveBeenCalledTimes(1);
+      expect(pins.verify).toHaveBeenCalledWith('2468', 'DUMMY');
+      const [, , events] = sessions.save.mock.calls[0] as [
+        unknown,
+        unknown,
+        { type: string; payload: object }[],
+      ];
+      expect(events).toEqual([
+        {
+          type: 'OVERRIDE_REFUSED',
+          operatorId: 'OP-01',
+          payload: { seq: 3, supervisorId: 'SUP-X', weightMg: 96_400 },
+        },
+      ]);
+    });
+
+    it('success: OVERRIDE then COMPONENT_CONFIRMED, the record carries supervisor and trimmed reason', async () => {
+      atWeight(93_400);
+      const result = await service.override('S-1', 3, 'SUP-01', '2468', '  Last of the lot ');
+      const [, , events, , record] = sessions.save.mock.calls[0] as [
+        unknown,
+        unknown,
+        { type: string }[],
+        unknown,
+        { result: string; supervisorId: string; overrideReason: string },
+      ];
+      expect(events.map((e) => e.type)).toEqual(['OVERRIDE', 'COMPONENT_CONFIRMED']);
+      expect(record).toMatchObject({
+        result: 'OVERRIDDEN',
+        supervisorId: 'SUP-01',
+        overrideReason: 'Last of the lot',
+      });
+      expect(result.record.supervisor).toEqual({
+        supervisorId: 'SUP-01',
+        name: 'Training Supervisor',
+      });
+    });
+
+    it('request and cancel: in band → 409; cancel without a request writes nothing', async () => {
+      atWeight(94_000);
+      await expect(service.requestOverride('S-1', 3)).rejects.toMatchObject({
+        code: 'OVERRIDE_NOT_APPLICABLE',
+      });
+      await expect(service.cancelOverride('S-1', 3)).resolves.toEqual({
+        seq: 3,
+        overrideRequest: null,
+      });
+      expect(sessions.save).not.toHaveBeenCalled();
     });
   });
 

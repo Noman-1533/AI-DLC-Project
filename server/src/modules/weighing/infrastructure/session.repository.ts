@@ -45,7 +45,9 @@ export class OpenSessionExistsError extends Error {
   }
 }
 
-const include = { components: { orderBy: { seq: 'asc' } } } as const;
+const include = {
+  components: { orderBy: { seq: 'asc' }, include: { record: { select: { result: true } } } },
+} as const;
 type Row = Prisma.WeighingSessionGetPayload<{ include: typeof include }>;
 
 /**
@@ -169,6 +171,57 @@ export class SessionRepository {
     }
     return { ...session, components: [...components] };
   }
+
+  /** See openOvershootEpisode. */
+  openOvershoot(sessionId: string, seq: number, event: SessionEvent, at: Date): Promise<boolean> {
+    return openOvershootEpisode(this.prisma, sessionId, seq, event, at);
+  }
+
+  /**
+   * Closes an overshoot episode and/or drops an override request on the live view's transition
+   * (no event: model decision 2). Idempotent: only rows that still have them are touched.
+   */
+  async clearLiveState(
+    sessionId: string,
+    seq: number,
+    what: { episode: boolean; request: boolean },
+  ): Promise<void> {
+    if (what.episode) {
+      await this.prisma.sessionComponent.updateMany({
+        where: { sessionId, seq, overshootStartedAt: { not: null } },
+        data: { overshootStartedAt: null },
+      });
+    }
+    if (what.request) {
+      await this.prisma.sessionComponent.updateMany({
+        where: { sessionId, seq, overrideRequestedAt: { not: null } },
+        data: { overrideRequestedAt: null, overrideRequestedBy: null },
+      });
+    }
+  }
+}
+
+/**
+ * The live view's writes (bolt 012, model decision 2), only on transitions. Opening an overshoot
+ * episode is conditional (only if none is open on the ACTIVE component), so several screens polling
+ * at once still write ONE OVERSHOOT event per episode. Returns whether this call opened it.
+ */
+export async function openOvershootEpisode(
+  prisma: PrismaService,
+  sessionId: string,
+  seq: number,
+  event: SessionEvent,
+  at: Date,
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.sessionComponent.updateMany({
+      where: { sessionId, seq, state: 'ACTIVE', overshootStartedAt: null },
+      data: { overshootStartedAt: at },
+    });
+    if (count !== 1) return false;
+    await tx.auditEvent.create({ data: { ...toEventRow(event), sessionId, at } });
+    return true;
+  });
 }
 
 function sameComponent(a: SessionComponent | undefined, b: SessionComponent): boolean {
@@ -178,7 +231,10 @@ function sameComponent(a: SessionComponent | undefined, b: SessionComponent): bo
     a.actualMg === b.actualMg &&
     a.verification.state === b.verification.state &&
     a.verification.scannedCode === b.verification.scannedCode &&
-    a.verification.at?.getTime() === b.verification.at?.getTime()
+    a.verification.at?.getTime() === b.verification.at?.getTime() &&
+    a.overshootStartedAt?.getTime() === b.overshootStartedAt?.getTime() &&
+    a.overrideRequest?.requestedAt.getTime() === b.overrideRequest?.requestedAt.getTime() &&
+    a.overrideRequest?.operatorId === b.overrideRequest?.operatorId
   );
 }
 
@@ -191,6 +247,9 @@ function componentChanges(c: SessionComponent) {
     verification: c.verification.state,
     scannedCode: c.verification.scannedCode,
     verifiedAt: c.verification.at,
+    overshootStartedAt: c.overshootStartedAt,
+    overrideRequestedAt: c.overrideRequest?.requestedAt ?? null,
+    overrideRequestedBy: c.overrideRequest?.operatorId ?? null,
   };
 }
 
@@ -244,6 +303,12 @@ function toStored(row: Row): StoredSession {
       verification: { state: c.verification, scannedCode: c.scannedCode, at: c.verifiedAt },
       actualMg: c.actualMg,
       confirmedAt: c.confirmedAt,
+      result: c.record?.result ?? null,
+      overshootStartedAt: c.overshootStartedAt,
+      overrideRequest:
+        c.overrideRequestedAt && c.overrideRequestedBy
+          ? { requestedAt: c.overrideRequestedAt, operatorId: c.overrideRequestedBy }
+          : null,
     })),
   };
 }

@@ -3,19 +3,37 @@ id: 012-weighing-session
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
 type: ddd-construction-bolt
-status: planned
-stories: [008-detect-overshoot-and-surplus, 009-supervisor-override]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 008-detect-overshoot-and-surplus
+  - 009-supervisor-override
+created: '2026-11-04T12:38:32Z'
+started: '2026-12-22T16:25:52Z'
+completed: '2026-12-22T17:11:33Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [010-weighing-session]
-enables_bolts: [013-weighing-station-ui, 014-weighing-session]
+stages_completed:
+  - name: model
+    completed: '2026-12-22T16:28:12Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-22T16:32:16Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-22T16:33:54Z'
+    artifact: adr-005-overshoot-block-and-recover.md
+  - name: implement
+    completed: '2026-12-22T16:56:29Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-22T17:11:32Z'
+    artifact: ddd-03-test-report.md
+requires_bolts:
+  - 010-weighing-session
+enables_bolts:
+  - 013-weighing-station-ui
+  - 014-weighing-session
 requires_units: []
 blocks: true
-
 complexity:
   avg_complexity: 3
   avg_uncertainty: 3

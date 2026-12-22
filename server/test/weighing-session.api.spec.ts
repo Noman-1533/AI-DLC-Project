@@ -276,6 +276,9 @@ describe('Weighing session API through the real dummies (unit 004, bolt 007; WB-
         surplusMg: 0,
         canConfirm: false,
         blockedBy: 'UNDER_TOLERANCE',
+        surplusPctTenths: 0,
+        recoveryActions: [],
+        overrideAvailable: true, // 60 g is out of tolerance (D-08: both sides)
       });
       expect(typeof body.reading.stable).toBe('boolean');
     });

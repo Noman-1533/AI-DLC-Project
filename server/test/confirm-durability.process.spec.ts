@@ -1,6 +1,14 @@
 import { ChildProcess, execSync, spawn } from 'node:child_process';
 import { resolve } from 'node:path';
-import { listAuditEvents, listRecords, resetWeighingSessions, withTestPrisma } from './test-db';
+import { randomInt } from 'node:crypto';
+import {
+  addTestSupervisor,
+  confirmComponents,
+  listAuditEvents,
+  listRecords,
+  resetWeighingSessions,
+  withTestPrisma,
+} from './test-db';
 
 /**
  * NFR-3 durability (bolt 010 design decision 9): a confirmation answered 201 is committed. The
@@ -102,5 +110,37 @@ describe('confirm durability: kill the server right after 201 (NFR-3)', () => {
     const resumed = await post('/station/sessions', { batchId: 'B-24187', operatorId: 'OP-01' });
     expect(resumed.status).toBe(200);
     expect(await resumed.json()).toMatchObject({ sessionId, isResume: true, activeSeq: 2 });
+  }, 300_000);
+
+  it('an OVERRIDDEN record and its OVERRIDE event survive a hard kill after the override 201 (bolt 012)', async () => {
+    const pin = String(randomInt(100_000, 999_999)); // generated per run: nothing secret in the code
+    await addTestSupervisor('SUP-P1', 'Process Test Supervisor', pin);
+    await boot();
+    expect((await post('/_sim/reset')).status).toBe(200);
+    const start = await post('/station/sessions', { batchId: 'B-24187', operatorId: 'OP-01' });
+    const { sessionId } = (await start.json()) as { sessionId: string };
+    await confirmComponents(sessionId, [1, 2]);
+    await post('/station/sessions', { batchId: 'B-24187', operatorId: 'OP-01' }); // resume at seq 3
+    await post('/_sim/scales/scale-3kg/set-weight', { weightMg: 96_400 });
+
+    const res = await post(`/station/sessions/${sessionId}/components/3/override`, {
+      supervisorId: 'SUP-P1',
+      pin,
+      reason: 'Durability check',
+    });
+    expect(res.status).toBe(201);
+    const { record } = (await res.json()) as { record: { recordId: string } };
+    await killHard(); // immediately after the 201
+
+    const stored = (await listRecords(sessionId)).find((r) => r.seq === 3);
+    expect(stored).toMatchObject({
+      recordId: record.recordId,
+      actualMg: 96_400,
+      result: 'OVERRIDDEN',
+      supervisorId: 'SUP-P1',
+      overrideReason: 'Durability check',
+    });
+    const types = (await listAuditEvents(sessionId)).map((e) => e.type);
+    expect(types).toEqual(expect.arrayContaining(['OVERRIDE', 'COMPONENT_CONFIRMED']));
   }, 300_000);
 });

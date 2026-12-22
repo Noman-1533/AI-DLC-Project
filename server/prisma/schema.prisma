@@ -182,6 +182,20 @@ model Operator {
   @@schema("weighingms")
 }
 
+/// Training-grade supervisor (D-12, T-03), chosen in the override dialog. The PIN is stored ONLY
+/// as a scrypt hash (bolt 012 design); no API returns it. Loaded by `npm run db:seed` from the
+/// scenario's `weighingms.supervisors`.
+model Supervisor {
+  supervisorId String           @id @map("supervisor_id")
+  name         String
+  pinHash      String           @map("pin_hash")
+  isDefault    Boolean          @default(false) @map("is_default")
+  records      WeighingRecord[]
+
+  @@map("supervisor")
+  @@schema("weighingms")
+}
+
 /// One weighing of one batch. At most ONE ACTIVE session per batch: enforced by the partial
 /// unique index `weighing_session_one_active_per_batch` (raw SQL in the migration, ADR-002).
 /// The batch id is OrgaTEX's: no foreign key across schemas.
@@ -209,29 +223,34 @@ model WeighingSession {
 
 /// A recipe line copied into the session when it started (ADR-003), with its selected scale.
 model SessionComponent {
-  sessionId    String                @map("session_id") @db.Uuid
-  session      WeighingSession       @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
-  seq          Int
-  dyestuffCode String                @map("dyestuff_code")
-  name         String
-  uom          String
-  lotNo        String                @map("lot_no")
-  containerId  String?               @map("container_id")
-  tareMg       Int?                  @map("tare_mg")
-  targetMg     Int                   @map("target_mg")
-  toleranceMg  Int                   @map("tolerance_mg")
-  scaleId      String                @map("scale_id")
-  state        ComponentState
+  sessionId           String                @map("session_id") @db.Uuid
+  session             WeighingSession       @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  seq                 Int
+  dyestuffCode        String                @map("dyestuff_code")
+  name                String
+  uom                 String
+  lotNo               String                @map("lot_no")
+  containerId         String?               @map("container_id")
+  tareMg              Int?                  @map("tare_mg")
+  targetMg            Int                   @map("target_mg")
+  toleranceMg         Int                   @map("tolerance_mg")
+  scaleId             String                @map("scale_id")
+  state               ComponentState
   /// Recipe colour snapshot (bolt 010); null for sessions started before it.
-  colour       String?
+  colour              String?
   /// Identity of the ACTIVE component from the last verify scan (story 005); reset by a quit.
-  verification ComponentVerification @default(UNVERIFIED)
-  scannedCode  String?               @map("scanned_code")
-  verifiedAt   DateTime?             @map("verified_at") @db.Timestamptz(3)
+  verification        ComponentVerification @default(UNVERIFIED)
+  scannedCode         String?               @map("scanned_code")
+  verifiedAt          DateTime?             @map("verified_at") @db.Timestamptz(3)
   /// Set with state CONFIRMED (story 006); the WeighingRecord is the immutable proof.
-  actualMg     Int?                  @map("actual_mg")
-  confirmedAt  DateTime?             @map("confirmed_at") @db.Timestamptz(3)
-  record       WeighingRecord?
+  actualMg            Int?                  @map("actual_mg")
+  confirmedAt         DateTime?             @map("confirmed_at") @db.Timestamptz(3)
+  /// Open overshoot episode (bolt 012): set when the live view first sees OVER, cleared on leaving it.
+  overshootStartedAt  DateTime?             @map("overshoot_started_at") @db.Timestamptz(3)
+  /// "OVERRIDE REQUESTED — AWAITING SUPERVISOR" (bolt 012, story 009 AC6).
+  overrideRequestedAt DateTime?             @map("override_requested_at") @db.Timestamptz(3)
+  overrideRequestedBy String?               @map("override_requested_by")
+  record              WeighingRecord?
 
   @@id([sessionId, seq])
   @@map("session_component")
@@ -258,27 +277,31 @@ model AuditEvent {
 /// Insert-only (NFR-7): the trigger `weighing_record_insert_only` (raw SQL in the bolt 010
 /// migration, ADR-004) refuses every UPDATE and DELETE. One record per (session, seq).
 model WeighingRecord {
-  recordId     String           @id @default(uuid()) @map("record_id") @db.Uuid
-  sessionId    String           @map("session_id") @db.Uuid
-  session      WeighingSession  @relation(fields: [sessionId], references: [sessionId])
-  seq          Int
-  component    SessionComponent @relation(fields: [sessionId, seq], references: [sessionId, seq])
-  batchId      String           @map("batch_id")
-  dyestuffCode String           @map("dyestuff_code")
-  name         String
-  lotNo        String           @map("lot_no")
-  containerId  String           @map("container_id")
-  tareMg       Int              @map("tare_mg")
-  scaleId      String           @map("scale_id")
-  actualMg     Int              @map("actual_mg")
-  targetMg     Int              @map("target_mg")
-  tolMinMg     Int              @map("tol_min_mg")
-  tolMaxMg     Int              @map("tol_max_mg")
-  result       WeighingResult
-  stable       Boolean
-  operatorId   String           @map("operator_id")
-  operator     Operator         @relation(fields: [operatorId], references: [operatorId])
-  confirmedAt  DateTime         @map("confirmed_at") @db.Timestamptz(3)
+  recordId       String           @id @default(uuid()) @map("record_id") @db.Uuid
+  sessionId      String           @map("session_id") @db.Uuid
+  session        WeighingSession  @relation(fields: [sessionId], references: [sessionId])
+  seq            Int
+  component      SessionComponent @relation(fields: [sessionId, seq], references: [sessionId, seq])
+  batchId        String           @map("batch_id")
+  dyestuffCode   String           @map("dyestuff_code")
+  name           String
+  lotNo          String           @map("lot_no")
+  containerId    String           @map("container_id")
+  tareMg         Int              @map("tare_mg")
+  scaleId        String           @map("scale_id")
+  actualMg       Int              @map("actual_mg")
+  targetMg       Int              @map("target_mg")
+  tolMinMg       Int              @map("tol_min_mg")
+  tolMaxMg       Int              @map("tol_max_mg")
+  result         WeighingResult
+  stable         Boolean
+  operatorId     String           @map("operator_id")
+  operator       Operator         @relation(fields: [operatorId], references: [operatorId])
+  confirmedAt    DateTime         @map("confirmed_at") @db.Timestamptz(3)
+  /// Only for result OVERRIDDEN (raw-SQL CHECK weighing_record_override_fields, bolt 012).
+  supervisorId   String?          @map("supervisor_id")
+  supervisor     Supervisor?      @relation(fields: [supervisorId], references: [supervisorId], onDelete: Restrict)
+  overrideReason String?          @map("override_reason")
 
   @@unique([sessionId, seq])
   @@map("weighing_record")
@@ -294,9 +317,10 @@ enum ComponentVerification {
   @@schema("weighingms")
 }
 
-/// IN_TOLERANCE only for now; OVERRIDDEN arrives with bolt 012.
+/// OVERRIDDEN = confirmed by a supervisor override (FR-21, ADR-005).
 enum WeighingResult {
   IN_TOLERANCE
+  OVERRIDDEN
 
   @@map("weighing_result")
   @@schema("weighingms")

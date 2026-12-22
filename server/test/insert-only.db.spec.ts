@@ -150,4 +150,42 @@ describe('weighing_record and audit_event are insert-only (database level, ADR-0
       expect(await prisma.auditEvent.count({ where: { sessionId } })).toBe(2);
     });
   });
+
+  describe('OVERRIDDEN fields (CHECK weighing_record_override_fields, bolt 012)', () => {
+    /** Inserts a record for seq 1 with the result and override fields given. */
+    const insert = (result: string, supervisorId: string | null, reason: string | null) =>
+      withTestPrisma((prisma) =>
+        prisma.$executeRawUnsafe(
+          'INSERT INTO "weighingms"."weighing_record" (record_id, session_id, seq, batch_id, ' +
+            'dyestuff_code, name, lot_no, container_id, tare_mg, scale_id, actual_mg, target_mg, ' +
+            'tol_min_mg, tol_max_mg, result, stable, operator_id, confirmed_at, supervisor_id, ' +
+            "override_reason) VALUES (gen_random_uuid(), $1::uuid, 1, 'B', 'D', 'N', 'L', 'C', 1, " +
+            "'s', 1, 1, 1, 1, $2::weighingms.weighing_result, true, 'OP-01', now(), $3, $4)",
+          sessionId,
+          result,
+          supervisorId,
+          reason,
+        ),
+      );
+
+    beforeEach(() =>
+      withTestPrisma((prisma) =>
+        prisma.$executeRawUnsafe('TRUNCATE "weighingms"."weighing_record"'),
+      ),
+    );
+
+    it.each([
+      ['OVERRIDDEN without a supervisor or reason', 'OVERRIDDEN', null, null],
+      ['OVERRIDDEN without a reason', 'OVERRIDDEN', 'SUP-01', null],
+      ['IN_TOLERANCE with a supervisor and reason', 'IN_TOLERANCE', 'SUP-01', 'r'],
+    ])('%s is refused', async (_label, result, supervisorId, reason) => {
+      await expect(insert(result, supervisorId, reason)).rejects.toThrow(
+        /weighing_record_override_fields/,
+      );
+    });
+
+    it('OVERRIDDEN with a supervisor and a reason is accepted', async () => {
+      await expect(insert('OVERRIDDEN', 'SUP-01', 'Agreed with the dyer')).resolves.toBe(1);
+    });
+  });
 });

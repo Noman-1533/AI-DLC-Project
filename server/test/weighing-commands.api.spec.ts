@@ -106,6 +106,7 @@ describe('Component commands through the real dummies (unit 004, bolt 010; WB-23
         sessionId,
         activeSeq: null,
         verification: null,
+        overrideRequest: null,
         scale: null,
         reading: null,
         evaluation: null,
@@ -159,6 +160,8 @@ describe('Component commands through the real dummies (unit 004, bolt 010; WB-23
         stable: true,
         operator: { operatorId: 'OP-01', name: 'R. Karim', shift: 'Shift A' },
         confirmedAt: expect.any(String),
+        supervisor: null,
+        overrideReason: null,
       });
       expect(res.body.nextTare).toEqual({ seq: 4, scaleId: 'scale-32kg', ok: true });
       expect(res.body.session.activeSeq).toBe(4);

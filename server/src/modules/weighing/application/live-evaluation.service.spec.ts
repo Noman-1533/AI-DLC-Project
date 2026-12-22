@@ -30,6 +30,9 @@ const session = (containerId: string | null = 'C-12'): StoredSession => ({
       verification: { state: 'UNVERIFIED', scannedCode: null, at: null },
       actualMg: null,
       confirmedAt: null,
+      result: null,
+      overshootStartedAt: null,
+      overrideRequest: null,
       colour: null,
     },
   ],
@@ -37,7 +40,7 @@ const session = (containerId: string | null = 'C-12'): StoredSession => ({
 
 describe('LiveEvaluationService and ScaleCatalog (mocked scale gateway)', () => {
   let gateway: { listScales: jest.Mock; readWeight: jest.Mock };
-  let repo: { findById: jest.Mock };
+  let repo: { findById: jest.Mock; openOvershoot: jest.Mock; clearLiveState: jest.Mock };
   let catalog: ScaleCatalog;
   let service: LiveEvaluationService;
 
@@ -57,13 +60,18 @@ describe('LiveEvaluationService and ScaleCatalog (mocked scale gateway)', () => 
         timestamp: '2026-11-10T08:00:00.000Z',
       }),
     };
-    repo = { findById: jest.fn().mockResolvedValue(session()) };
+    repo = {
+      findById: jest.fn().mockResolvedValue(session()),
+      openOvershoot: jest.fn().mockResolvedValue(true),
+      clearLiveState: jest.fn().mockResolvedValue(undefined),
+    };
     catalog = new ScaleCatalog(gateway as unknown as ScaleGateway);
     service = new LiveEvaluationService(
       repo as unknown as SessionRepository,
       catalog,
       { requireDyestuffScan: false } as AppConfig,
       gateway as unknown as ScaleGateway,
+      { now: () => Date.parse('2026-12-22T10:00:00Z') },
     );
   });
 
@@ -118,6 +126,7 @@ describe('LiveEvaluationService and ScaleCatalog (mocked scale gateway)', () => 
       sessionId: 'S-1',
       activeSeq: null,
       verification: null,
+      overrideRequest: null,
       scale: null,
       reading: null,
       evaluation: null,
@@ -130,6 +139,73 @@ describe('LiveEvaluationService and ScaleCatalog (mocked scale gateway)', () => 
     await expect(service.live('S-1')).rejects.toMatchObject({
       code: 'SESSION_NOT_ACTIVE',
       details: { status: 'COMPLETE' },
+    });
+  });
+
+  describe('overshoot episode and override request (bolt 012)', () => {
+    const over = () =>
+      gateway.readWeight.mockResolvedValue({
+        scaleId: 'scale-3kg',
+        weightMg: 96_400,
+        isStable: true,
+        isOverCapacity: false,
+        timestamp: '2026-12-22T10:00:00.000Z',
+      });
+
+    it('the first OVER reading opens an episode with the OVERSHOOT event', async () => {
+      over();
+      await service.live('S-1');
+      expect(repo.openOvershoot).toHaveBeenCalledWith(
+        'S-1',
+        3,
+        {
+          type: 'OVERSHOOT',
+          operatorId: 'OP-01',
+          payload: { seq: 3, weightMg: 96_400, surplusMg: 2_400, surplusPctTenths: 26 },
+        },
+        new Date('2026-12-22T10:00:00Z'),
+      );
+    });
+
+    it('an episode already open is not opened again; back in the band it closes and drops the request', async () => {
+      const open = session();
+      open.components[0].overshootStartedAt = new Date('2026-12-22T09:59:00Z');
+      open.components[0].overrideRequest = {
+        requestedAt: new Date('2026-12-22T09:59:30Z'),
+        operatorId: 'OP-01',
+      };
+      repo.findById.mockResolvedValue(open);
+      over();
+      const stillOver = await service.live('S-1');
+      expect(repo.openOvershoot).not.toHaveBeenCalled();
+      expect(stillOver.overrideRequest).toEqual({
+        requestedAt: '2026-12-22T09:59:30.000Z',
+        operatorId: 'OP-01',
+      });
+
+      gateway.readWeight.mockResolvedValue({
+        scaleId: 'scale-3kg',
+        weightMg: 94_000,
+        isStable: true,
+        isOverCapacity: false,
+        timestamp: '2026-12-22T10:00:01.000Z',
+      });
+      const back = await service.live('S-1');
+      expect(repo.clearLiveState).toHaveBeenCalledWith('S-1', 3, { episode: true, request: true });
+      expect(back.overrideRequest).toBeNull();
+    });
+
+    it('a failed episode write is logged, and the live answer still comes back', async () => {
+      over();
+      repo.openOvershoot.mockRejectedValue(new Error('db down'));
+      const answer = await service.live('S-1');
+      expect(answer.evaluation?.zone).toBe('OVER');
+    });
+
+    it('another screen opened the episode first: nothing more happens', async () => {
+      over();
+      repo.openOvershoot.mockResolvedValue(false);
+      await expect(service.live('S-1')).resolves.toMatchObject({ activeSeq: 3 });
     });
   });
 });

@@ -2,7 +2,7 @@
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
 created: 2026-11-10T11:41:28Z
-last_updated: 2026-12-22T13:09:51Z
+last_updated: 2026-12-22T17:11:33Z
 ---
 
 # Construction Log: weighing-session
@@ -30,7 +30,7 @@ last_updated: 2026-12-22T13:09:51Z
 |---------|---------|--------|---------|
 | 007-weighing-session | 001, 002, 003, 013 | ✅ complete | 2026-11-10T12:23:55Z |
 | 010-weighing-session | 004, 005, 006, 007 | ✅ complete | 2026-12-22T13:09:51Z |
-| 012-weighing-session | 008, 009 | [ ] planned | - |
+| 012-weighing-session | 008, 009 | ✅ complete | 2026-12-22T17:11:33Z |
 | 014-weighing-session | 010, 011, 012 | [ ] planned | - |
 
 ## Execution History
@@ -59,6 +59,17 @@ last_updated: 2026-12-22T13:09:51Z
 | 2026-12-22T12:16:52Z | 010-weighing-session | stage-complete | Implement approved by human; Stage 5: Test started |
 | 2026-12-22T12:50:00Z | 010-weighing-session | artifact | ddd-03-test-report.md: 617 server + 173 client tests green, coverage 99.77% statements (weighing domain 100%); durability test (child process killed after 201), insert-only DB tests, config tests; evidence STEP-25-transaction.json, STEP-23-progression-log.txt; awaiting Test checkpoint |
 | 2026-12-22T13:09:51Z | 010-weighing-session | completed | Test approved by human; bolt-complete.cjs: bolt complete, stories 004, 005, 006, 007 complete; unit 004 stays in progress (bolts 012, 014 remain); open for bolt 011: automatic tare after confirm (implementation walkthrough, options a-c) |
+| 2026-12-22T16:25:52Z | 012-weighing-session | started | Stage 1: Domain Model (overshoot detection and surplus, supervisor override; Workbook Step 24 decision stop) |
+| 2026-12-22T16:27:00Z | 012-weighing-session | artifact | ddd-01-domain-model.md written (WB-24 known / assumed, 3 training rules A-C for human decision, overshoot episode, surplus %, override request + supervisor override with PIN hash, 5 audit types; 9 decisions for review); awaiting Model checkpoint and WB-24 decision |
+| 2026-12-22T16:28:12Z | 012-weighing-session | stage-complete | Domain model approved by human (decisions 2-9); WB-24 decided by human: Option A (block and recover, no recalculation), U-08 surplus above target, U-02 override both sides; Stage 2: Technical Design started |
+| 2026-12-22T16:29:40Z | 012-weighing-session | artifact | ddd-02-technical-design.md written (supervisors list, override-request POST/DELETE, override POST 201, supervisor table + scrypt PIN hash, episode/request columns, OVERRIDDEN record columns + CHECK, 403/409 codes, PIN never logged; 9 decisions incl. 3 ADR candidates); awaiting Design checkpoint |
+| 2026-12-22T16:32:16Z | 012-weighing-session | stage-complete | Technical design approved by human (decisions 1-9); Stage 3: ADR Analysis started |
+| 2026-12-22T16:33:14Z | 012-weighing-session | artifact | ADR-005 overshoot block and recover (Workbook Step 24 rule; chosen by human from 3 candidates, the other 2 stay design decisions); evidence/STEP-24-overshoot-decision.md; decision index updated; awaiting ADR checkpoint |
+| 2026-12-22T16:33:54Z | 012-weighing-session | stage-complete | ADR-005 approved by human; Stage 4: Implement started |
+| 2026-12-22T16:56:00Z | 012-weighing-session | artifact | overshoot episode + surplus % + recovery actions in the live view, override request (POST / cancel), supervisor override (scrypt PIN hash, OVERRIDDEN record, CHECK), supervisors list; migrations 20261222163459 + 20261222163535; README training accounts; implementation-walkthrough.md (4 deviations incl. cancel as POST for the C-01 guard, training PIN for review); npm run check green (673 server + 208 client tests, weighing domain 100%); awaiting Implement checkpoint |
+| 2026-12-22T16:56:29Z | 012-weighing-session | stage-complete | Implement approved by human (incl. Training Supervisor SUP-01 and training PIN); Stage 5: Test started |
+| 2026-12-22T17:10:00Z | 012-weighing-session | artifact | ddd-03-test-report.md: 681 server + 208 client tests green, process tests 2/2 (override survives a hard kill), coverage 99.54% statements (weighing domain 100%); PIN log-capture test; evidence STEP-24-overshoot-test.png, STEP-24-overshoot-decision.md test section; awaiting Test checkpoint |
+| 2026-12-22T17:11:33Z | 012-weighing-session | completed | Test approved by human; bolt-complete.cjs: bolt complete, stories 008, 009 complete; unit 004 stays in progress (bolt 014 remains) |
 
 ## Execution Summary
 
@@ -66,9 +77,9 @@ last_updated: 2026-12-22T13:09:51Z
 |--------|-------|
 | Original bolts planned | 4 |
 | Current bolt count | 4 |
-| Bolts completed | 2 |
+| Bolts completed | 3 |
 | Bolts in progress | 0 |
-| Bolts remaining | 2 |
+| Bolts remaining | 1 |
 | Replanning events | 0 |
 
 ## Notes

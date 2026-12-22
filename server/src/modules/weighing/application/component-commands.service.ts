@@ -15,10 +15,14 @@ import {
   scanOutcome,
   type ScanOutcome,
 } from '../domain/component-command-policy';
+import { overrideDecision } from '../domain/override-policy';
 import type { WeighingRecordDraft } from '../domain/weighing-record';
 import {
   abandonComponent,
   confirmComponent,
+  overrideComponent,
+  withCleared,
+  withOverrideRequest,
   withVerification,
   type SessionComponent,
   type SessionEvent,
@@ -31,7 +35,9 @@ import {
   SessionRepository,
   type StoredSession,
 } from '../infrastructure/session.repository';
+import { SupervisorRepository } from '../infrastructure/supervisor.repository';
 import { WeighingRecordRepository } from '../infrastructure/weighing-record.repository';
+import { PIN_HASHER, type PinHasher } from './pin-hasher';
 import { ActivationTare, type TareOutcome } from './activation-tare';
 import { ScaleCatalog } from './scale-catalog';
 import { toSessionView, type SessionView } from './session-view';
@@ -61,9 +67,26 @@ export interface VerifyResult {
   verification: VerificationView;
 }
 
-export interface RecordView extends Omit<WeighingRecordDraft, 'operatorId' | 'confirmedAt'> {
+export interface RecordView extends Omit<
+  WeighingRecordDraft,
+  'operatorId' | 'confirmedAt' | 'supervisorId'
+> {
   operator: { operatorId: string; name: string; shift: string };
   confirmedAt: string;
+  /** Only for result OVERRIDDEN (bolt 012). */
+  supervisor: { supervisorId: string; name: string } | null;
+}
+
+export interface OverrideRequestView {
+  requestedAt: string;
+  operatorId: string;
+}
+
+export interface OverrideRequestResult {
+  seq: number;
+  overrideRequest: OverrideRequestView | null;
+  /** The reading the request was accepted on (omitted for a cancel). */
+  weightMg?: number;
 }
 
 export interface ConfirmResult {
@@ -98,9 +121,14 @@ export class ComponentCommandsService {
     private readonly scales: ScaleCatalog,
     private readonly activationTare: ActivationTare,
     private readonly config: AppConfig,
+    private readonly supervisors: SupervisorRepository,
+    @Inject(PIN_HASHER) private readonly pins: PinHasher,
     @Inject(SCALE_GATEWAY) private readonly gateway: ScaleGateway,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
+
+  /** A hash no PIN matches in practice: unknown supervisors are verified against it (timing). */
+  private dummyHash: Promise<string> | null = null;
 
   /** Story 004: tare the active component's scale again (F2). Allowed in every zone. */
   async retare(sessionId: string, seq: number): Promise<RetareResult> {
@@ -108,7 +136,7 @@ export class ComponentCommandsService {
     const reading = await this.device(() => this.gateway.tare(component.scaleId));
     await this.sessions.save(
       session,
-      session.components,
+      withCleared(session.components, seq), // a re-tare ends an overshoot episode and a request
       [
         {
           type: 'RETARE',
@@ -175,33 +203,8 @@ export class ComponentCommandsService {
    */
   async confirm(sessionId: string, seq: number): Promise<ConfirmResult> {
     const { session, component } = await this.loadActive(sessionId, seq);
-    if (component.containerId === null) {
-      throw new DomainError('CONTAINER_MISSING', 'No container is assigned to this component', {
-        seq,
-      });
-    }
-    if (identityBlock(component.verification, this.config.requireDyestuffScan) !== null) {
-      throw new DomainError('IDENTITY_NOT_VERIFIED', 'The dyestuff is not verified', {
-        seq,
-        expectedCode: component.dyestuffCode,
-        verification: component.verification.state,
-      });
-    }
-
-    const reading = await this.device(() => this.gateway.readWeight(component.scaleId));
-    const capacityMg = await this.device(async () => {
-      const scale = (await this.scales.describe()).get(component.scaleId);
-      if (!scale) {
-        throw new DomainError('SCALE_NOT_FOUND', 'Scale not found', { scaleId: component.scaleId });
-      }
-      return scale.capacityMg;
-    });
-    const evaluation = evaluate({
-      targetMg: component.targetMg,
-      toleranceMg: component.toleranceMg,
-      capacityMg,
-      reading,
-    });
+    this.assertConfirmable(component);
+    const { reading, capacityMg, evaluation } = await this.readAndEvaluate(component);
     if (evaluation.blockedBy !== null) {
       await this.refuseWeight(session, component, reading, capacityMg, evaluation);
     }
@@ -234,7 +237,200 @@ export class ComponentCommandsService {
 
     const nextTare = confirmation.next ? await this.activationTare.tare(confirmation.next) : null;
     const { view, operator } = await this.view(saved);
-    return { record: recordView(confirmation.record, operator), session: view, nextTare };
+    return { record: recordView(confirmation.record, operator, null), session: view, nextTare };
+  }
+
+  /**
+   * Story 009 AC6: the operator asks for a supervisor; every screen then shows "OVERRIDE REQUESTED
+   * — AWAITING SUPERVISOR". Only while an override would apply, on a fresh reading.
+   */
+  async requestOverride(sessionId: string, seq: number): Promise<OverrideRequestResult> {
+    const { session, component } = await this.loadActive(sessionId, seq);
+    this.assertConfirmable(component);
+    const { reading, evaluation } = await this.readAndEvaluate(component);
+    this.assertOverrideApplies(seq, reading, evaluation);
+    const at = this.now();
+    const request = { requestedAt: at, operatorId: session.operatorId };
+    await this.saveOrConflict(
+      session,
+      seq,
+      withOverrideRequest(session.components, seq, request),
+      [
+        {
+          type: 'OVERRIDE_REQUESTED',
+          operatorId: session.operatorId,
+          payload: { seq, weightMg: reading.weightMg },
+        },
+      ],
+      at,
+    );
+    this.logger.log(`Override requested: ${session.batchId} seq ${seq} ${reading.weightMg} mg`);
+    return { seq, overrideRequest: requestView(request), weightMg: reading.weightMg };
+  }
+
+  /** The operator withdraws the request. Idempotent: no request → 200, nothing written. */
+  async cancelOverride(sessionId: string, seq: number): Promise<OverrideRequestResult> {
+    const { session, component } = await this.loadActive(sessionId, seq);
+    if (component.overrideRequest === null) return { seq, overrideRequest: null };
+    await this.saveOrConflict(
+      session,
+      seq,
+      withOverrideRequest(session.components, seq, null),
+      [{ type: 'OVERRIDE_CANCELLED', operatorId: session.operatorId, payload: { seq } }],
+      this.now(),
+    );
+    this.logger.log(`Override request cancelled: ${session.batchId} seq ${seq}`);
+    return { seq, overrideRequest: null };
+  }
+
+  /**
+   * Story 009 (FR-21, D-08, ADR-005): a supervisor's PIN and a reason confirm an out-of-tolerance
+   * weight as OVERRIDDEN. The PIN is only handed to the hasher: it is never logged, stored,
+   * returned or put in an event or error.
+   */
+  async override(
+    sessionId: string,
+    seq: number,
+    supervisorId: string,
+    pin: string,
+    reason: string,
+  ): Promise<ConfirmResult> {
+    const { session, component } = await this.loadActive(sessionId, seq);
+    const why = reason.trim();
+    if (why === '') {
+      throw new DomainError('VALIDATION_FAILED', 'Request validation failed', {
+        fields: [{ field: 'reason', constraints: ['reason must not be empty'] }],
+      });
+    }
+    this.assertConfirmable(component);
+    const { reading, evaluation } = await this.readAndEvaluate(component);
+    this.assertOverrideApplies(seq, reading, evaluation);
+
+    const supervisor = await this.supervisors.findWithHash(supervisorId);
+    const pinOk = supervisor
+      ? await this.pins.verify(pin, supervisor.pinHash)
+      : (await this.pins.verify(pin, await this.dummy())) && false;
+    if (!supervisor || !pinOk) {
+      await this.sessions.save(
+        session,
+        session.components,
+        [
+          {
+            type: 'OVERRIDE_REFUSED',
+            operatorId: session.operatorId,
+            payload: { seq, supervisorId, weightMg: reading.weightMg },
+          },
+        ],
+        this.now(),
+      );
+      this.logger.warn(
+        `Override refused: ${session.batchId} seq ${seq} supervisor ${supervisorId}`,
+      );
+      throw new DomainError('INVALID_SUPERVISOR_PIN', 'The supervisor PIN is not valid', { seq });
+    }
+
+    const at = this.now();
+    const result = overrideComponent(
+      session.components,
+      seq,
+      { weightMg: reading.weightMg, stable: reading.isStable },
+      {
+        recordId: randomUUID(),
+        sessionId,
+        batchId: session.batchId,
+        operatorId: session.operatorId,
+        confirmedAt: at,
+      },
+      { supervisorId: supervisor.supervisorId, reason: why },
+      { surplusMg: evaluation.surplusMg },
+    );
+    const saved = await this.saveOrConflict(
+      session,
+      seq,
+      result.components,
+      [result.overrideEvent, result.event],
+      at,
+      result.record,
+    );
+    this.logger.log(
+      `Override approved: ${session.batchId} seq ${seq} record ${result.record.recordId} ` +
+        `${reading.weightMg} mg by ${supervisor.supervisorId} (reason ${why.length} chars)`,
+    );
+
+    const nextTare = result.next ? await this.activationTare.tare(result.next) : null;
+    const { view, operator } = await this.view(saved);
+    return {
+      record: recordView(result.record, operator, {
+        supervisorId: supervisor.supervisorId,
+        name: supervisor.name,
+      }),
+      session: view,
+      nextTare,
+    };
+  }
+
+  /** Container and identity (bolt 010): an override never bypasses them (model decision 5). */
+  private assertConfirmable(component: SessionComponent): void {
+    const seq = component.seq;
+    if (component.containerId === null) {
+      throw new DomainError('CONTAINER_MISSING', 'No container is assigned to this component', {
+        seq,
+      });
+    }
+    if (identityBlock(component.verification, this.config.requireDyestuffScan) !== null) {
+      throw new DomainError('IDENTITY_NOT_VERIFIED', 'The dyestuff is not verified', {
+        seq,
+        expectedCode: component.dyestuffCode,
+        verification: component.verification.state,
+      });
+    }
+  }
+
+  /** T-05: the server reads the scale itself (503 if it can't) and evaluates the reading. */
+  private async readAndEvaluate(component: SessionComponent) {
+    const reading = await this.device(() => this.gateway.readWeight(component.scaleId));
+    const capacityMg = await this.device(async () => {
+      const scale = (await this.scales.describe()).get(component.scaleId);
+      if (!scale) {
+        throw new DomainError('SCALE_NOT_FOUND', 'Scale not found', { scaleId: component.scaleId });
+      }
+      return scale.capacityMg;
+    });
+    const evaluation = evaluate({
+      targetMg: component.targetMg,
+      toleranceMg: component.toleranceMg,
+      capacityMg,
+      reading,
+    });
+    return { reading, capacityMg, evaluation };
+  }
+
+  /** 422 out of range; 409 when the weight is within tolerance (story 009 AC1 and edge case). */
+  private assertOverrideApplies(
+    seq: number,
+    reading: WeightReading,
+    evaluation: ReturnType<typeof evaluate>,
+  ): void {
+    const decision = overrideDecision(evaluation);
+    if (decision === 'OUT_OF_RANGE') {
+      throw new DomainError('OUT_OF_RANGE', 'The reading is outside the scale range', {
+        seq,
+        weightMg: reading.weightMg,
+      });
+    }
+    if (decision === 'NOT_APPLICABLE') {
+      throw new DomainError('OVERRIDE_NOT_APPLICABLE', 'The weight is within tolerance', {
+        seq,
+        weightMg: reading.weightMg,
+        minMg: evaluation.minMg,
+        maxMg: evaluation.maxMg,
+      });
+    }
+  }
+
+  private dummy(): Promise<string> {
+    this.dummyHash ??= this.pins.hash(randomUUID());
+    return this.dummyHash;
   }
 
   /** Story 007 (D-07): leave the active component; it stays ACTIVE for a later resume. */
@@ -396,11 +592,17 @@ function verificationView(v: SessionComponent['verification']): VerificationView
 function recordView(
   record: WeighingRecordDraft,
   operator: { operatorId: string; name: string; shift: string },
+  supervisor: { supervisorId: string; name: string } | null,
 ): RecordView {
-  const { operatorId, confirmedAt, ...rest } = record;
+  const { operatorId, confirmedAt, supervisorId: _supervisorId, ...rest } = record;
   return {
     ...rest,
     operator: { operatorId, name: operator.name, shift: operator.shift },
     confirmedAt: confirmedAt.toISOString(),
+    supervisor,
   };
+}
+
+function requestView(r: { requestedAt: Date; operatorId: string }): OverrideRequestView {
+  return { requestedAt: r.requestedAt.toISOString(), operatorId: r.operatorId };
 }

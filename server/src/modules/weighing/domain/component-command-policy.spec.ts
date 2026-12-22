@@ -17,6 +17,9 @@ const component = (seq: number, state: SessionComponent['state']): SessionCompon
   verification: UNVERIFIED,
   actualMg: null,
   confirmedAt: null,
+  result: null,
+  overshootStartedAt: null,
+  overrideRequest: null,
 });
 
 const session = (status: 'ACTIVE' | 'COMPLETE' = 'ACTIVE') => ({

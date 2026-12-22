@@ -297,6 +297,15 @@
         "isDefault": true
       }
     ],
+    "supervisors": [
+      {
+        "$comment": "Training supervisor (D-12, T-03): the PIN is stored only as a scrypt hash. The training PIN is in the README (Training accounts).",
+        "supervisorId": "SUP-01",
+        "name": "Training Supervisor",
+        "pinHash": "scrypt$16384$8$1$CTgWg1Q+f0eCHrd9NsD/Vg==$ynYLW1l5IOHRaPENZXL5w1Neux7PlF2aoFGLOxmG2Ug=",
+        "isDefault": true
+      }
+    ],
     "containers": [
       {
         "containerId": "C-09",

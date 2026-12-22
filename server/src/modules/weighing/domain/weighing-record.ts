@@ -5,8 +5,14 @@
  */
 import type { SessionComponent } from './weighing-session';
 
-/** IN_TOLERANCE only for now; OVERRIDDEN arrives with bolt 012. */
-export type WeighingResult = 'IN_TOLERANCE';
+/** OVERRIDDEN: confirmed out of tolerance by a supervisor (FR-21, ADR-005). */
+export type WeighingResult = 'IN_TOLERANCE' | 'OVERRIDDEN';
+
+/** The supervisor's authorisation on an OVERRIDDEN record. */
+export interface OverrideAuthorisation {
+  supervisorId: string;
+  reason: string;
+}
 
 export interface WeighingRecordDraft {
   recordId: string;
@@ -28,6 +34,9 @@ export interface WeighingRecordDraft {
   stable: boolean;
   operatorId: string;
   confirmedAt: Date;
+  /** Only for OVERRIDDEN (DB CHECK weighing_record_override_fields). */
+  supervisorId: string | null;
+  overrideReason: string | null;
 }
 
 /** Who, where and when: everything the record needs that the component does not hold. */
@@ -43,6 +52,7 @@ export function buildRecord(
   component: SessionComponent,
   reading: { weightMg: number; stable: boolean },
   context: RecordContext,
+  override: OverrideAuthorisation | null,
 ): WeighingRecordDraft {
   if (component.containerId === null || component.tareMg === null) {
     throw new Error(`Component ${component.seq} has no container: it cannot be recorded`);
@@ -62,9 +72,11 @@ export function buildRecord(
     targetMg: component.targetMg,
     tolMinMg: component.targetMg - component.toleranceMg,
     tolMaxMg: component.targetMg + component.toleranceMg,
-    result: 'IN_TOLERANCE',
+    result: override ? 'OVERRIDDEN' : 'IN_TOLERANCE',
     stable: reading.stable,
     operatorId: context.operatorId,
     confirmedAt: context.confirmedAt,
+    supervisorId: override?.supervisorId ?? null,
+    overrideReason: override?.reason ?? null,
   };
 }

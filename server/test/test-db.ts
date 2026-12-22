@@ -3,6 +3,8 @@ import { PrismaClient } from '../src/generated/prisma/client';
 import { loadContainerMaster } from '../src/modules/batches/infrastructure/container-master.loader';
 import { loadScenario } from '../src/modules/dummy-orgatex/infrastructure/scenario-loader';
 import { loadOperatorMaster } from '../src/modules/weighing/infrastructure/operator-master.loader';
+import { ScryptPinHasher } from '../src/modules/weighing/infrastructure/scrypt-pin-hasher';
+import { loadSupervisorMaster } from '../src/modules/weighing/infrastructure/supervisor-master.loader';
 import { readScenario, TrainingScenario } from '../src/shared/training-scenario/training-scenario';
 
 /** Runs `fn` with a Prisma client on `weighingms_test` (refuses any other database). */
@@ -52,6 +54,8 @@ export async function resetWeighingSessions(): Promise<void> {
     );
     await prisma.operator.deleteMany({ where: { operatorId: { not: 'OP-01' } } });
     await loadOperatorMaster(prisma, readScenario());
+    await prisma.supervisor.deleteMany({ where: { supervisorId: { not: 'SUP-01' } } });
+    await loadSupervisorMaster(prisma, readScenario());
   });
 }
 
@@ -100,4 +104,19 @@ export async function listRecords(sessionId: string) {
   return withTestPrisma((prisma) =>
     prisma.weighingRecord.findMany({ where: { sessionId }, orderBy: { seq: 'asc' } }),
   );
+}
+
+/**
+ * Adds a test-only supervisor with the PIN given, stored hashed like the seed (bolt 012). Tests
+ * generate their PIN per run, so no PIN is written in the test code.
+ */
+export async function addTestSupervisor(
+  supervisorId: string,
+  name: string,
+  pin: string,
+): Promise<void> {
+  const pinHash = await new ScryptPinHasher().hash(pin);
+  await withTestPrisma(async (prisma) => {
+    await prisma.supervisor.create({ data: { supervisorId, name, pinHash } });
+  });
 }
