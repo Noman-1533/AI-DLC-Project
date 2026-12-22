@@ -2,7 +2,7 @@
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
 created: 2026-11-10T11:41:28Z
-last_updated: 2026-11-10T12:23:55Z
+last_updated: 2026-12-22T13:09:51Z
 ---
 
 # Construction Log: weighing-session
@@ -29,7 +29,7 @@ last_updated: 2026-11-10T12:23:55Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | 007-weighing-session | 001, 002, 003, 013 | ✅ complete | 2026-11-10T12:23:55Z |
-| 010-weighing-session | 004, 005, 006, 007 | [ ] planned | - |
+| 010-weighing-session | 004, 005, 006, 007 | ✅ complete | 2026-12-22T13:09:51Z |
 | 012-weighing-session | 008, 009 | [ ] planned | - |
 | 014-weighing-session | 010, 011, 012 | [ ] planned | - |
 
@@ -48,6 +48,17 @@ last_updated: 2026-11-10T12:23:55Z
 | 2026-11-10T12:04:02Z | 007-weighing-session | stage-complete | Implement approved by human; Stage 5: Test started |
 | 2026-11-10T12:12:00Z | 007-weighing-session | artifact | ddd-03-test-report.md: 519 server + 2 client tests green, coverage 99.92% lines (weighing domain 100%); review tests added (config, insert-only audit, NFR-2 start, repository error mapping); evidence STEP-22-tolerance-tests.txt; awaiting Stage 5 checkpoint |
 | 2026-11-10T12:23:55Z | 007-weighing-session | completed | Test approved by human; bolt-complete.cjs: bolt complete, stories 001, 002, 003, 013 complete; unit 004 stays in progress (bolts 010, 012, 014 remain) |
+| 2026-11-11T12:14:00Z | 010-weighing-session | started | Stage 1: Domain Model (re-tare, dyestuff scan verification, confirmation + WeighingRecord, progression and quit; Workbook Steps 23, 25) |
+| 2026-11-11T12:20:00Z | 010-weighing-session | artifact | ddd-01-domain-model.md written (extends bolt 007: WeighingRecord insert-only, Verification + IdentityPolicy, command rules for re-tare / verify / confirm / quit, tare on activation, 6 audit types; 9 decisions for review); awaiting Model checkpoint |
+| 2026-11-11T12:58:28Z | 010-weighing-session | stage-complete | Domain model approved by human (decisions 1-9); Stage 2: Technical Design started |
+| 2026-11-11T13:05:00Z | 010-weighing-session | artifact | ddd-02-technical-design.md written (4 per-component command routes, confirm 201 with record + session + next tare, weighing_record table + session_component columns, insert-only trigger, REQUIRE_DYESTUFF_SCAN; 9 decisions incl. 1 ADR candidate); awaiting Design checkpoint |
+| 2026-11-11T13:17:21Z | 010-weighing-session | stage-complete | Technical design approved by human (decisions 1-9); Stage 3: ADR Analysis started |
+| 2026-11-11T13:22:00Z | 010-weighing-session | artifact | ADR-004 insert-only tables by trigger (accepted, chosen by human from 4 candidates; the other 3 stay as design decisions); decision index updated; awaiting ADR checkpoint |
+| 2026-11-11T14:31:30Z | 010-weighing-session | stage-complete | ADR-004 approved by human; Stage 4: Implement started |
+| 2026-11-11T14:52:00Z | 010-weighing-session | artifact | 4 component command routes (retare/verify/confirm/quit), migration 20261111143306_weighingms_records with insert-only trigger (ADR-004), REQUIRE_DYESTUFF_SCAN; implementation-walkthrough.md (4 deviations, 1 finding: automatic tare after confirm runs with the confirmed load on the scale); npm run check green (603 server + 173 client tests, weighing domain 100%); awaiting Implement checkpoint |
+| 2026-12-22T12:16:52Z | 010-weighing-session | stage-complete | Implement approved by human; Stage 5: Test started |
+| 2026-12-22T12:50:00Z | 010-weighing-session | artifact | ddd-03-test-report.md: 617 server + 173 client tests green, coverage 99.77% statements (weighing domain 100%); durability test (child process killed after 201), insert-only DB tests, config tests; evidence STEP-25-transaction.json, STEP-23-progression-log.txt; awaiting Test checkpoint |
+| 2026-12-22T13:09:51Z | 010-weighing-session | completed | Test approved by human; bolt-complete.cjs: bolt complete, stories 004, 005, 006, 007 complete; unit 004 stays in progress (bolts 012, 014 remain); open for bolt 011: automatic tare after confirm (implementation walkthrough, options a-c) |
 
 ## Execution Summary
 
@@ -55,9 +66,9 @@ last_updated: 2026-11-10T12:23:55Z
 |--------|-------|
 | Original bolts planned | 4 |
 | Current bolt count | 4 |
-| Bolts completed | 1 |
+| Bolts completed | 2 |
 | Bolts in progress | 0 |
-| Bolts remaining | 3 |
+| Bolts remaining | 2 |
 | Replanning events | 0 |
 
 ## Notes

@@ -2,12 +2,21 @@
  * Story 003: a live reading turned into zone, still-to-weigh, bar position and the confirm verdict.
  * Pure and integer-only (NFR-6): every quantity is whole milligrams, no floating point.
  */
+import type { IdentityBlock } from './component-command-policy';
 
 export type WeightZone = 'UNDER' | 'NEAR' | 'OK' | 'OVER';
 
-/** Why the current reading cannot be confirmed; null when it can. */
+/**
+ * Why the current reading cannot be confirmed; null when it can. The first that applies wins:
+ * SCALE_OFFLINE → CONTAINER_MISSING → IDENTITY_* (bolt 010) → OUT_OF_RANGE → OVER/UNDER_TOLERANCE.
+ */
 export type BlockedBy =
-  'SCALE_OFFLINE' | 'CONTAINER_MISSING' | 'OUT_OF_RANGE' | 'UNDER_TOLERANCE' | 'OVER_TOLERANCE';
+  | 'SCALE_OFFLINE'
+  | 'CONTAINER_MISSING'
+  | IdentityBlock
+  | 'OUT_OF_RANGE'
+  | 'UNDER_TOLERANCE'
+  | 'OVER_TOLERANCE';
 
 /** The inclusive band [target − tol, target + tol] (D-02). */
 export interface ToleranceBand {
@@ -24,6 +33,8 @@ export interface EvaluationInput {
   capacityMg: number;
   /** No container is assigned to the line (unit 003 story 003 edge case): confirm is blocked. */
   containerMissing?: boolean;
+  /** The identity policy's verdict on the active component (bolt 010 model decision 2). */
+  identity?: IdentityBlock | null;
   /** The latest reading, or null while the scale is unavailable. */
   reading: { weightMg: number; isOverCapacity?: boolean } | null;
 }
@@ -88,13 +99,15 @@ export function evaluate(input: EvaluationInput): Evaluation {
     weight < 0 || weight > input.capacityMg || input.reading.isOverCapacity === true;
   const blockedBy: BlockedBy | null = input.containerMissing
     ? 'CONTAINER_MISSING'
-    : outOfRange
-      ? 'OUT_OF_RANGE'
-      : zone === 'OVER'
-        ? 'OVER_TOLERANCE'
-        : zone === 'OK'
-          ? null
-          : 'UNDER_TOLERANCE';
+    : input.identity
+      ? input.identity
+      : outOfRange
+        ? 'OUT_OF_RANGE'
+        : zone === 'OVER'
+          ? 'OVER_TOLERANCE'
+          : zone === 'OK'
+            ? null
+            : 'UNDER_TOLERANCE';
 
   return {
     ...base,

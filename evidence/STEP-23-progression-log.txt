@@ -1,0 +1,65 @@
+Workbook Step 23 - component progression, batch B-24187 Teal 4C (bolt 010, server side)
+Captured 2026-12-22T12:41:45.190Z against the built server on weighingms_test (port 3988).
+Weights are driven through the training simulator (/api/_sim); every confirm is POST .../confirm with NO body - the server re-reads the scale (T-05).
+
+POST /api/station/sessions {B-24187, OP-01} -> 201  session ed1ffc18-92f3-4ac3-9a0a-ee735b88b04e  activeSeq 1  tare {"seq":1,"scaleId":"scale-3kg","ok":true}
+POST .../components/4/confirm (Sodium Sulphate while Blue RSPL is active) -> 409 OUT_OF_SEQUENCE {"seq":4,"activeSeq":1}
+
+[seq 1] Remazol Brill. Blue RSPL (DYE-1180) on scale-3kg: target 1240.0 g, band 1234.0 g - 1246.0 g
+  scale 1241.5 g -> live: activeSeq 1, zone OK, canConfirm true
+  confirm -> 201  record 0e1d47cf-91af-41e4-98ed-83895189bf71  actual 1241.5 g  next activeSeq 2  nextTare {"seq":2,"scaleId":"scale-3kg","ok":true}
+  operator takes the full container off and re-tares with the next empty one (F2): retare seq 2 -> 200, reading 0 mg
+
+[seq 2] Remazol Red RB (DYE-2204) on scale-3kg: target 386.0 g, band 384.0 g - 388.0 g
+  scale 389.0 g -> confirm 422 OUT_OF_TOLERANCE (zone OVER); CONFIRM_BLOCKED logged, no record
+  scale 385.8 g -> live: activeSeq 2, zone OK, canConfirm true
+  confirm -> 201  record 5b30b0e6-eef9-4243-9e59-f87919a29369  actual 385.8 g  next activeSeq 3  nextTare {"seq":3,"scaleId":"scale-3kg","ok":true}
+  operator takes the full container off and re-tares with the next empty one (F2): retare seq 3 -> 200, reading 0 mg
+
+[seq 3] Remazol Yellow RGB (DYE-4471) on scale-3kg: target 94.0 g, band 93.5 g - 94.5 g
+  scale 94.2 g -> live: activeSeq 3, zone OK, canConfirm true
+  confirm -> 201  record d5afd67d-a924-4761-a1ee-d0cf38a99ea2  actual 94.2 g  next activeSeq 4  nextTare {"seq":4,"scaleId":"scale-32kg","ok":true}
+
+[seq 4] Sodium Sulphate (AUX-0101) on scale-32kg: target 24.000 kg, band 23.880 kg - 24.120 kg
+  scale 24.050 kg -> live: activeSeq 4, zone OK, canConfirm true
+  confirm -> 201  record f51d2d01-4591-49fa-89c3-1115b70caa41  actual 24.050 kg  next activeSeq 5  nextTare {"seq":5,"scaleId":"scale-32kg","ok":true}
+  operator takes the full container off and re-tares with the next empty one (F2): retare seq 5 -> 200, reading 0 mg
+
+[seq 5] Soda Ash (AUX-0107) on scale-32kg: target 9.600 kg, band 9.552 kg - 9.648 kg
+  scale 9.580 kg -> live: activeSeq 5, zone OK, canConfirm true
+  confirm -> 201  record c8d4f4d3-fa94-4900-a649-eb00e2ef69f7  actual 9.580 kg  next activeSeq null  nextTare null
+
+GET .../live after the last confirm -> 200 {"sessionId":"ed1ffc18-92f3-4ac3-9a0a-ee735b88b04e","activeSeq":null,"verification":null,"scale":null,"reading":null,"evaluation":null}
+POST .../components/3/confirm again (double tap) -> 409 ALREADY_CONFIRMED {"seq":3,"recordId":"d5afd67d-a924-4761-a1ee-d0cf38a99ea2"}
+
+weighingms.weighing_record (read back from the database):
+seq | code     | name                      | lot       | cont | scale      | actual mg | min mg    | max mg    | result       | operator
+1   | DYE-1180 | Remazol Brill. Blue RSPL  | 2026-0341 | C-09 | scale-3kg  |   1241500 |   1234000 |   1246000 | IN_TOLERANCE | OP-01
+2   | DYE-2204 | Remazol Red RB            | 2026-0298 | C-11 | scale-3kg  |    385800 |    384000 |    388000 | IN_TOLERANCE | OP-01
+3   | DYE-4471 | Remazol Yellow RGB        | 2026-0387 | C-12 | scale-3kg  |     94200 |     93500 |     94500 | IN_TOLERANCE | OP-01
+4   | AUX-0101 | Sodium Sulphate           | 2026-0112 | D-03 | scale-32kg |  24050000 |  23880000 |  24120000 | IN_TOLERANCE | OP-01
+5   | AUX-0107 | Soda Ash                  | 2026-0155 | D-05 | scale-32kg |   9580000 |   9552000 |   9648000 | IN_TOLERANCE | OP-01
+
+weighingms.audit_event, oldest first:
+2026-12-22T12:41:45.079Z  SESSION_STARTED     OP-01  {"activeSeq":1}
+2026-12-22T12:41:45.254Z  COMPONENT_CONFIRMED OP-01  {"seq":1,"result":"IN_TOLERANCE","actualMg":1241500,"recordId":"0e1d47cf-91af-41e4-98ed-83895189bf71","nextActiveSeq":2}
+2026-12-22T12:41:47.633Z  RETARE              OP-01  {"seq":2,"scaleId":"scale-3kg"}
+2026-12-22T12:41:47.664Z  CONFIRM_BLOCKED     OP-01  {"seq":2,"reason":"OUT_OF_TOLERANCE","weightMg":389000}
+2026-12-22T12:41:47.705Z  COMPONENT_CONFIRMED OP-01  {"seq":2,"result":"IN_TOLERANCE","actualMg":385800,"recordId":"5b30b0e6-eef9-4243-9e59-f87919a29369","nextActiveSeq":3}
+2026-12-22T12:41:50.012Z  RETARE              OP-01  {"seq":3,"scaleId":"scale-3kg"}
+2026-12-22T12:41:50.126Z  COMPONENT_CONFIRMED OP-01  {"seq":3,"result":"IN_TOLERANCE","actualMg":94200,"recordId":"d5afd67d-a924-4761-a1ee-d0cf38a99ea2","nextActiveSeq":4}
+2026-12-22T12:41:50.487Z  COMPONENT_CONFIRMED OP-01  {"seq":4,"result":"IN_TOLERANCE","actualMg":24050000,"recordId":"f51d2d01-4591-49fa-89c3-1115b70caa41","nextActiveSeq":5}
+2026-12-22T12:41:52.825Z  RETARE              OP-01  {"seq":5,"scaleId":"scale-32kg"}
+2026-12-22T12:41:52.926Z  COMPONENT_CONFIRMED OP-01  {"seq":5,"result":"IN_TOLERANCE","actualMg":9580000,"recordId":"c8d4f4d3-fa94-4900-a649-eb00e2ef69f7","nextActiveSeq":null}
+
+Server log (info lines of the weighing module):
+  [Nest] 46836  - 12/22/2026, 6:41:45 PM     LOG [SessionService] Session ed1ffc18-92f3-4ac3-9a0a-ee735b88b04e started: B-24187, operator OP-01
+  [Nest] 46836  - 12/22/2026, 6:41:45 PM     LOG [ComponentCommandsService] Component confirmed: B-24187 seq 1 record 0e1d47cf-91af-41e4-98ed-83895189bf71 1241500 mg
+  [Nest] 46836  - 12/22/2026, 6:41:47 PM     LOG [ComponentCommandsService] Re-tare: B-24187 seq 2 scale-3kg
+  [Nest] 46836  - 12/22/2026, 6:41:47 PM     LOG [ComponentCommandsService] Confirm blocked: B-24187 seq 2 OUT_OF_TOLERANCE 389000 mg
+  [Nest] 46836  - 12/22/2026, 6:41:47 PM     LOG [ComponentCommandsService] Component confirmed: B-24187 seq 2 record 5b30b0e6-eef9-4243-9e59-f87919a29369 385800 mg
+  [Nest] 46836  - 12/22/2026, 6:41:50 PM     LOG [ComponentCommandsService] Re-tare: B-24187 seq 3 scale-3kg
+  [Nest] 46836  - 12/22/2026, 6:41:50 PM     LOG [ComponentCommandsService] Component confirmed: B-24187 seq 3 record d5afd67d-a924-4761-a1ee-d0cf38a99ea2 94200 mg
+  [Nest] 46836  - 12/22/2026, 6:41:50 PM     LOG [ComponentCommandsService] Component confirmed: B-24187 seq 4 record f51d2d01-4591-49fa-89c3-1115b70caa41 24050000 mg
+  [Nest] 46836  - 12/22/2026, 6:41:52 PM     LOG [ComponentCommandsService] Re-tare: B-24187 seq 5 scale-32kg
+  [Nest] 46836  - 12/22/2026, 6:41:52 PM     LOG [ComponentCommandsService] Component confirmed: B-24187 seq 5 record c8d4f4d3-fa94-4900-a649-eb00e2ef69f7 9580000 mg

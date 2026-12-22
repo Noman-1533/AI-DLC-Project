@@ -2,11 +2,11 @@
 id: 007-progress-components-and-quit
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
-status: ready
+status: complete
 priority: must
-created: 2026-11-04T12:21:39Z
+created: '2026-11-04T12:21:39Z'
 assigned_bolt: 010-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 007-progress-components-and-quit

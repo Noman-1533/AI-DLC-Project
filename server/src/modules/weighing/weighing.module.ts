@@ -4,12 +4,15 @@ import { OrgatexGatewayModule } from '../orgatex-gateway/orgatex-gateway.module'
 import { PrinterGatewayModule } from '../printer-gateway/printer-gateway.module';
 import { ScaleGatewayModule } from '../scale-gateway/scale-gateway.module';
 import { ScannerGatewayModule } from '../scanner-gateway/scanner-gateway.module';
+import { ActivationTare } from './application/activation-tare';
+import { ComponentCommandsService } from './application/component-commands.service';
 import { LiveEvaluationService } from './application/live-evaluation.service';
 import { ScaleCatalog } from './application/scale-catalog';
 import { SessionService } from './application/session.service';
 import { StationStatusService } from './application/station-status.service';
 import { OperatorRepository } from './infrastructure/operator.repository';
 import { SessionRepository } from './infrastructure/session.repository';
+import { WeighingRecordRepository } from './infrastructure/weighing-record.repository';
 import { WeighingController } from './weighing.controller';
 
 /**
@@ -27,11 +30,14 @@ import { WeighingController } from './weighing.controller';
   controllers: [WeighingController],
   providers: [
     SessionService,
+    ComponentCommandsService,
+    ActivationTare,
     LiveEvaluationService,
     StationStatusService,
     ScaleCatalog,
     SessionRepository,
     OperatorRepository,
+    WeighingRecordRepository,
   ],
 })
 export class WeighingModule {}

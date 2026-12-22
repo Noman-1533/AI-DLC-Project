@@ -1,8 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { AppConfig } from '../../../shared/config/app-config';
 import { DomainError } from '../../../shared/errors/domain-error';
 import { SCALE_GATEWAY, type ScaleGateway } from '../../scale-gateway/scale.gateway';
+import { identityBlock } from '../domain/component-command-policy';
 import type { ScaleSelection } from '../domain/scale-selection';
-import { activeComponent } from '../domain/weighing-session';
+import { activeComponent, type VerificationState } from '../domain/weighing-session';
 import { evaluate, type Evaluation } from '../domain/weight-evaluation';
 import { SessionRepository } from '../infrastructure/session.repository';
 import { ScaleCatalog } from './scale-catalog';
@@ -10,6 +12,7 @@ import { ScaleCatalog } from './scale-catalog';
 export interface LiveView {
   sessionId: string;
   activeSeq: number;
+  verification: { state: VerificationState; scannedCode: string | null; at: string | null };
   scale: {
     scaleId: string;
     label: string | null;
@@ -20,6 +23,16 @@ export interface LiveView {
   };
   reading: { weightMg: number; stable: boolean; at: string } | null;
   evaluation: Evaluation;
+}
+
+/** Every component is CONFIRMED and the batch awaits completion (bolt 014): nothing to read. */
+export interface LiveViewDone {
+  sessionId: string;
+  activeSeq: null;
+  verification: null;
+  scale: null;
+  reading: null;
+  evaluation: null;
 }
 
 /**
@@ -34,18 +47,30 @@ export class LiveEvaluationService {
   constructor(
     private readonly sessions: SessionRepository,
     private readonly scales: ScaleCatalog,
+    private readonly config: AppConfig,
     @Inject(SCALE_GATEWAY) private readonly gateway: ScaleGateway,
   ) {}
 
-  async live(sessionId: string): Promise<LiveView> {
+  async live(sessionId: string): Promise<LiveView | LiveViewDone> {
     const session = await this.sessions.findById(sessionId);
     if (!session) throw new DomainError('SESSION_NOT_FOUND', 'Session not found', { sessionId });
-    const active = session.status === 'ACTIVE' ? activeComponent(session.components) : null;
-    if (!active) {
+    if (session.status !== 'ACTIVE') {
       throw new DomainError('SESSION_NOT_ACTIVE', 'Session is not active', {
         sessionId,
         status: session.status,
       });
+    }
+    const active = activeComponent(session.components);
+    if (!active) {
+      // Bolt 010 design decision 7: all confirmed, the session stays ACTIVE until completion.
+      return {
+        sessionId,
+        activeSeq: null,
+        verification: null,
+        scale: null,
+        reading: null,
+        evaluation: null,
+      };
     }
 
     const [described, read] = await Promise.allSettled([
@@ -70,6 +95,11 @@ export class LiveEvaluationService {
     return {
       sessionId,
       activeSeq: active.seq,
+      verification: {
+        state: active.verification.state,
+        scannedCode: active.verification.scannedCode,
+        at: active.verification.at?.toISOString() ?? null,
+      },
       scale: {
         scaleId: active.scaleId,
         label: scale?.label ?? null,
@@ -86,6 +116,7 @@ export class LiveEvaluationService {
         toleranceMg: active.toleranceMg,
         capacityMg: scale?.capacityMg ?? 0,
         containerMissing: active.containerId === null,
+        identity: identityBlock(active.verification, this.config.requireDyestuffScan),
         reading,
       }),
     };

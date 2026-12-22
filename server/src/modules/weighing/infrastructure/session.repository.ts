@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import type { WeighingRecordDraft } from '../domain/weighing-record';
 import type { SessionComponent, SessionEvent, SessionStatus } from '../domain/weighing-session';
 
 export interface StoredSession {
@@ -22,6 +23,20 @@ export interface NewSession {
   components: SessionComponent[];
 }
 
+/**
+ * A component changed between the load and the save (double tap, a quit racing a confirm): the
+ * conditional update matched no row, or the (session, seq) record already exists. Nothing was saved.
+ */
+export class ComponentChangedError extends Error {
+  constructor(
+    readonly sessionId: string,
+    readonly seq: number,
+  ) {
+    super(`Component ${seq} of session ${sessionId} changed concurrently`);
+    this.name = 'ComponentChangedError';
+  }
+}
+
 /** The batch already has an ACTIVE session (partial unique index, ADR-002). */
 export class OpenSessionExistsError extends Error {
   constructor(readonly batchId: string) {
@@ -34,8 +49,9 @@ const include = { components: { orderBy: { seq: 'asc' } } } as const;
 type Row = Prisma.WeighingSessionGetPayload<{ include: typeof include }>;
 
 /**
- * Stores the WeighingSession aggregate with its components, and appends its audit events in the
- * same transaction. Audit events are insert-only (NFR-7): nothing here updates or deletes them.
+ * Stores the WeighingSession aggregate with its components, and appends its audit events (and,
+ * for a confirmation, its WeighingRecord) in the same transaction. Records and audit events are
+ * insert-only (NFR-7): nothing here updates or deletes them, and the database refuses it (ADR-004).
  */
 @Injectable()
 export class SessionRepository {
@@ -67,7 +83,7 @@ export class SessionRepository {
           machine: session.batch.machine,
           shade: session.batch.shade,
           startedAt: session.startedAt,
-          components: { create: session.components },
+          components: { create: session.components.map(toComponentRow) },
           events: { create: [{ ...toEventRow(event), at: session.startedAt }] },
         },
         include,
@@ -98,6 +114,7 @@ export class SessionRepository {
       }),
       ...changed.map((c) =>
         this.prisma.sessionComponent.update({
+          // resume changes only the state
           where: { sessionId_seq: { sessionId: session.sessionId, seq: c.seq } },
           data: { state: c.state },
         }),
@@ -108,6 +125,90 @@ export class SessionRepository {
     ]);
     return { ...session, operatorId, components: [...components] };
   }
+
+  /**
+   * Saves an operator command (bolt 010) in ONE transaction: the changed components, the optional
+   * WeighingRecord and the events. Each component update is conditional on the state it was loaded
+   * in, so a concurrent change rolls everything back with ComponentChangedError (double tap → 409).
+   * The record and the events are only ever inserted (ADR-004).
+   */
+  async save(
+    session: StoredSession,
+    components: readonly SessionComponent[],
+    events: readonly SessionEvent[],
+    at: Date,
+    record?: WeighingRecordDraft,
+  ): Promise<StoredSession> {
+    const before = new Map(session.components.map((c) => [c.seq, c]));
+    const changed = components.filter((c) => !sameComponent(before.get(c.seq), c));
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        for (const c of changed) {
+          const { count } = await tx.sessionComponent.updateMany({
+            where: { sessionId: session.sessionId, seq: c.seq, state: before.get(c.seq)!.state },
+            data: componentChanges(c),
+          });
+          if (count !== 1) throw new ComponentChangedError(session.sessionId, c.seq);
+        }
+        if (record) await tx.weighingRecord.create({ data: record });
+        if (events.length > 0) {
+          await tx.auditEvent.createMany({
+            data: events.map((e) => ({ ...toEventRow(e), sessionId: session.sessionId, at })),
+          });
+        }
+      });
+    } catch (error) {
+      if (
+        record &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ComponentChangedError(session.sessionId, record.seq);
+      }
+      throw error;
+    }
+    return { ...session, components: [...components] };
+  }
+}
+
+function sameComponent(a: SessionComponent | undefined, b: SessionComponent): boolean {
+  return (
+    a !== undefined &&
+    a.state === b.state &&
+    a.actualMg === b.actualMg &&
+    a.verification.state === b.verification.state &&
+    a.verification.scannedCode === b.verification.scannedCode &&
+    a.verification.at?.getTime() === b.verification.at?.getTime()
+  );
+}
+
+/** The mutable working state of a component (the recipe snapshot never changes). */
+function componentChanges(c: SessionComponent) {
+  return {
+    state: c.state,
+    actualMg: c.actualMg,
+    confirmedAt: c.confirmedAt,
+    verification: c.verification.state,
+    scannedCode: c.verification.scannedCode,
+    verifiedAt: c.verification.at,
+  };
+}
+
+function toComponentRow(c: SessionComponent) {
+  return {
+    seq: c.seq,
+    dyestuffCode: c.dyestuffCode,
+    name: c.name,
+    uom: c.uom,
+    lotNo: c.lotNo,
+    containerId: c.containerId,
+    tareMg: c.tareMg,
+    targetMg: c.targetMg,
+    toleranceMg: c.toleranceMg,
+    colour: c.colour,
+    scaleId: c.scaleId,
+    ...componentChanges(c),
+  };
 }
 
 function toEventRow(event: SessionEvent) {
@@ -137,8 +238,12 @@ function toStored(row: Row): StoredSession {
       tareMg: c.tareMg,
       targetMg: c.targetMg,
       toleranceMg: c.toleranceMg,
+      colour: c.colour,
       scaleId: c.scaleId,
       state: c.state,
+      verification: { state: c.verification, scannedCode: c.scannedCode, at: c.verifiedAt },
+      actualMg: c.actualMg,
+      confirmedAt: c.confirmedAt,
     })),
   };
 }

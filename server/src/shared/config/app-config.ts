@@ -16,6 +16,7 @@ export interface AppEnv {
   STATION_ID: string;
   SCALE_THRESHOLD_MG: number;
   STATION_STATUS_TIMEOUT_MS: number;
+  REQUIRE_DYESTUFF_SCAN: boolean;
 }
 
 /** Used by `ConfigModule.forRoot({ validate })`: fails fast at boot on a bad environment. */
@@ -39,6 +40,7 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
       raw.STATION_STATUS_TIMEOUT_MS ?? '1500',
       'STATION_STATUS_TIMEOUT_MS',
     ),
+    REQUIRE_DYESTUFF_SCAN: toBoolean(raw.REQUIRE_DYESTUFF_SCAN ?? 'false', 'REQUIRE_DYESTUFF_SCAN'),
   };
 }
 
@@ -87,6 +89,10 @@ export class AppConfig {
   get stationStatusTimeoutMs(): number {
     return this.config.get('STATION_STATUS_TIMEOUT_MS', { infer: true });
   }
+  /** D-09 IdentityPolicy (bolt 010): true → only a VERIFIED component can be confirmed. */
+  get requireDyestuffScan(): boolean {
+    return this.config.get('REQUIRE_DYESTUFF_SCAN', { infer: true });
+  }
 }
 
 function requireString(value: unknown, name: string): string {
@@ -97,6 +103,14 @@ function requireString(value: unknown, name: string): string {
 
 function optionalString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+}
+
+/** Strict: exactly `true` or `false` (any case, trimmed); anything else stops the boot. */
+function toBoolean(value: unknown, name: string): boolean {
+  const s = typeof value === 'string' ? value.trim().toLowerCase() : value;
+  if (s === 'true') return true;
+  if (s === 'false') return false;
+  throw new Error(`Environment variable ${name} must be true or false`);
 }
 
 function toPositiveInt(value: unknown, name: string): number {

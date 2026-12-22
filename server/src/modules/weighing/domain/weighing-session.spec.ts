@@ -1,11 +1,15 @@
 import {
+  abandonComponent,
   activeComponent,
+  confirmComponent,
   alignStates,
   decideStart,
   RecipeLine,
   resumeEvents,
   SessionComponent,
   startComponents,
+  UNVERIFIED,
+  withVerification,
 } from './weighing-session';
 
 const line = (seq: number, targetMg = 1_000): RecipeLine => ({
@@ -18,12 +22,16 @@ const line = (seq: number, targetMg = 1_000): RecipeLine => ({
   tareMg: 214_000,
   targetMg,
   toleranceMg: 10,
+  colour: null,
 });
 
 const component = (seq: number, state: SessionComponent['state']): SessionComponent => ({
   ...line(seq),
   scaleId: 'scale-3kg',
   state,
+  verification: UNVERIFIED,
+  actualMg: null,
+  confirmedAt: null,
 });
 
 describe('WeighingSession aggregate (story 001)', () => {
@@ -105,5 +113,139 @@ describe('WeighingSession aggregate (story 001)', () => {
         payload: { activeSeq: null, confirmedSeqs: [1] },
       },
     ]);
+  });
+});
+
+describe('WeighingSession commands (bolt 010: stories 005-007)', () => {
+  const YELLOW: SessionComponent = {
+    seq: 3,
+    dyestuffCode: 'DYE-4471',
+    name: 'Remazol Yellow RGB',
+    uom: 'g',
+    lotNo: '2026-0387',
+    containerId: 'C-12',
+    tareMg: 214_000,
+    targetMg: 94_000,
+    toleranceMg: 500,
+    colour: '#d9a520',
+    scaleId: 'scale-3kg',
+    state: 'ACTIVE',
+    verification: UNVERIFIED,
+    actualMg: null,
+    confirmedAt: null,
+  };
+  const at = new Date('2026-11-11T10:00:00.000Z');
+  const context = {
+    recordId: 'R-1',
+    sessionId: 'S-1',
+    batchId: 'B-24187',
+    operatorId: 'OP-01',
+    confirmedAt: at,
+  };
+  const teal = () => [
+    component(1, 'CONFIRMED'),
+    component(2, 'CONFIRMED'),
+    YELLOW,
+    component(4, 'PENDING'),
+    component(5, 'PENDING'),
+  ];
+
+  it('confirm Yellow RGB at 94.2 g: the record snapshot (Workbook Step 25)', () => {
+    const { record } = confirmComponent(teal(), 3, { weightMg: 94_200, stable: true }, context);
+    expect(record).toEqual({
+      recordId: 'R-1',
+      sessionId: 'S-1',
+      batchId: 'B-24187',
+      seq: 3,
+      dyestuffCode: 'DYE-4471',
+      name: 'Remazol Yellow RGB',
+      lotNo: '2026-0387',
+      containerId: 'C-12',
+      tareMg: 214_000,
+      scaleId: 'scale-3kg',
+      actualMg: 94_200,
+      targetMg: 94_000,
+      tolMinMg: 93_500,
+      tolMaxMg: 94_500,
+      result: 'IN_TOLERANCE',
+      stable: true,
+      operatorId: 'OP-01',
+      confirmedAt: at,
+    });
+  });
+
+  it('confirm moves the sequence on: 3 CONFIRMED with its actual, 4 ACTIVE, event payload', () => {
+    const c = confirmComponent(teal(), 3, { weightMg: 94_200, stable: false }, context);
+    expect(c.components.map((x) => [x.seq, x.state])).toEqual([
+      [1, 'CONFIRMED'],
+      [2, 'CONFIRMED'],
+      [3, 'CONFIRMED'],
+      [4, 'ACTIVE'],
+      [5, 'PENDING'],
+    ]);
+    expect(c.components[2]).toMatchObject({ actualMg: 94_200, confirmedAt: at });
+    expect(c.next?.seq).toBe(4);
+    expect(c.record.stable).toBe(false); // stored, never gates (T-05)
+    expect(c.event).toEqual({
+      type: 'COMPONENT_CONFIRMED',
+      operatorId: 'OP-01',
+      payload: {
+        seq: 3,
+        recordId: 'R-1',
+        actualMg: 94_200,
+        result: 'IN_TOLERANCE',
+        nextActiveSeq: 4,
+      },
+    });
+  });
+
+  it('the last confirm leaves no ACTIVE component: next and nextActiveSeq are null (decision 6)', () => {
+    const last = [component(1, 'CONFIRMED'), { ...YELLOW, seq: 2 }];
+    const c = confirmComponent(last, 2, { weightMg: 94_000, stable: true }, context);
+    expect(c.components.every((x) => x.state === 'CONFIRMED')).toBe(true);
+    expect(c.next).toBeNull();
+    expect(c.event.payload).toMatchObject({ nextActiveSeq: null });
+  });
+
+  it('confirm is refused for a component that is not ACTIVE, or has no container', () => {
+    expect(() => confirmComponent(teal(), 4, { weightMg: 1, stable: true }, context)).toThrow(
+      'Component 4 is not the active one',
+    );
+    expect(() => confirmComponent(teal(), 9, { weightMg: 1, stable: true }, context)).toThrow(
+      'Component 9 is not the active one',
+    );
+    const noContainer = [{ ...YELLOW, containerId: null, tareMg: null }];
+    expect(() =>
+      confirmComponent(noContainer, 3, { weightMg: 94_000, stable: true }, context),
+    ).toThrow('Component 3 has no container');
+  });
+
+  it('verification is set on one component only; the last scan wins', () => {
+    const verified = { state: 'VERIFIED' as const, scannedCode: 'DYE-4471', at };
+    const once = withVerification(teal(), 3, verified);
+    expect(once[2].verification).toEqual(verified);
+    expect(once[3].verification).toEqual(UNVERIFIED);
+    const mismatch = { state: 'MISMATCH' as const, scannedCode: 'DYE-1180', at };
+    expect(withVerification(once, 3, mismatch)[2].verification).toEqual(mismatch);
+  });
+
+  it('quit keeps the component ACTIVE, resets its verification and logs ABANDON (decision 4)', () => {
+    const scanned = withVerification(teal(), 3, { state: 'MISMATCH', scannedCode: 'X', at });
+    const q = abandonComponent(scanned, 3, 60_000, 'OP-01');
+    expect(q.components[2]).toMatchObject({ state: 'ACTIVE', verification: UNVERIFIED });
+    expect(q.event).toEqual({
+      type: 'ABANDON',
+      operatorId: 'OP-01',
+      payload: { seq: 3, discardedMg: 60_000 },
+    });
+    expect(abandonComponent(scanned, 3, null, 'OP-01').event.payload).toEqual({
+      seq: 3,
+      discardedMg: null,
+    });
+  });
+
+  it('a new session starts every component UNVERIFIED, with no actual weight', () => {
+    const [first] = startComponents([line(1)], () => 'scale-3kg');
+    expect(first).toMatchObject({ verification: UNVERIFIED, actualMg: null, confirmedAt: null });
   });
 });

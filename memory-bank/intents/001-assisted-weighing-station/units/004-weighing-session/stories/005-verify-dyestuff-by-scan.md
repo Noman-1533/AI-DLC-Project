@@ -2,11 +2,11 @@
 id: 005-verify-dyestuff-by-scan
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
-status: ready
+status: complete
 priority: should
-created: 2026-11-04T12:21:39Z
+created: '2026-11-04T12:21:39Z'
 assigned_bolt: 010-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 005-verify-dyestuff-by-scan

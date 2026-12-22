@@ -1,0 +1,248 @@
+{
+  "workbookStep": 25,
+  "title": "Confirm Yellow RGB at 94.2 g - one transaction: record, CONFIRMED, next component ACTIVE, audit event",
+  "capturedAt": "2026-12-22T12:41:50.434Z",
+  "environment": "built server (dist/main.js) on weighingms_test, port 3988; dummy scales via /api/_sim",
+  "precondition": {
+    "note": "The training simulator put 94.2 g net on scale-3kg; the server reads it itself.",
+    "scaleReading": {
+      "request": "GET /api/scales/scale-3kg/weight",
+      "response": {
+        "scaleId": "scale-3kg",
+        "weightMg": 94200,
+        "isStable": true,
+        "isOverCapacity": false,
+        "timestamp": "2026-12-22T12:41:50.052Z"
+      }
+    }
+  },
+  "request": {
+    "method": "POST",
+    "url": "/api/station/sessions/ed1ffc18-92f3-4ac3-9a0a-ee735b88b04e/components/3/confirm",
+    "body": null
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "record": {
+        "recordId": "d5afd67d-a924-4761-a1ee-d0cf38a99ea2",
+        "sessionId": "ed1ffc18-92f3-4ac3-9a0a-ee735b88b04e",
+        "batchId": "B-24187",
+        "seq": 3,
+        "dyestuffCode": "DYE-4471",
+        "name": "Remazol Yellow RGB",
+        "lotNo": "2026-0387",
+        "containerId": "C-12",
+        "tareMg": 214000,
+        "scaleId": "scale-3kg",
+        "actualMg": 94200,
+        "targetMg": 94000,
+        "tolMinMg": 93500,
+        "tolMaxMg": 94500,
+        "result": "IN_TOLERANCE",
+        "stable": true,
+        "operator": {
+          "operatorId": "OP-01",
+          "name": "R. Karim",
+          "shift": "Shift A"
+        },
+        "confirmedAt": "2026-12-22T12:41:50.126Z"
+      },
+      "session": {
+        "sessionId": "ed1ffc18-92f3-4ac3-9a0a-ee735b88b04e",
+        "batchId": "B-24187",
+        "status": "ACTIVE",
+        "isResume": false,
+        "batch": {
+          "batchId": "B-24187",
+          "orderNo": "SO-9931",
+          "machine": "JET-04",
+          "shade": "Teal 4C"
+        },
+        "operator": {
+          "operatorId": "OP-01",
+          "name": "R. Karim",
+          "shift": "Shift A"
+        },
+        "startedAt": "2026-12-22T12:41:45.079Z",
+        "activeSeq": 4,
+        "components": [
+          {
+            "seq": 1,
+            "dyestuffCode": "DYE-1180",
+            "name": "Remazol Brill. Blue RSPL",
+            "uom": "g",
+            "lotNo": "2026-0341",
+            "containerId": "C-09",
+            "tareMg": 214000,
+            "targetMg": 1240000,
+            "toleranceMg": 6000,
+            "minMg": 1234000,
+            "maxMg": 1246000,
+            "scale": {
+              "scaleId": "scale-3kg",
+              "label": "3 kg precision",
+              "uom": "g"
+            },
+            "state": "CONFIRMED",
+            "colour": "#1f4fa8",
+            "actualMg": 1241500,
+            "verification": {
+              "state": "UNVERIFIED",
+              "scannedCode": null,
+              "at": null
+            }
+          },
+          {
+            "seq": 2,
+            "dyestuffCode": "DYE-2204",
+            "name": "Remazol Red RB",
+            "uom": "g",
+            "lotNo": "2026-0298",
+            "containerId": "C-11",
+            "tareMg": 214000,
+            "targetMg": 386000,
+            "toleranceMg": 2000,
+            "minMg": 384000,
+            "maxMg": 388000,
+            "scale": {
+              "scaleId": "scale-3kg",
+              "label": "3 kg precision",
+              "uom": "g"
+            },
+            "state": "CONFIRMED",
+            "colour": "#b8253a",
+            "actualMg": 385800,
+            "verification": {
+              "state": "UNVERIFIED",
+              "scannedCode": null,
+              "at": null
+            }
+          },
+          {
+            "seq": 3,
+            "dyestuffCode": "DYE-4471",
+            "name": "Remazol Yellow RGB",
+            "uom": "g",
+            "lotNo": "2026-0387",
+            "containerId": "C-12",
+            "tareMg": 214000,
+            "targetMg": 94000,
+            "toleranceMg": 500,
+            "minMg": 93500,
+            "maxMg": 94500,
+            "scale": {
+              "scaleId": "scale-3kg",
+              "label": "3 kg precision",
+              "uom": "g"
+            },
+            "state": "CONFIRMED",
+            "colour": "#d9a520",
+            "actualMg": 94200,
+            "verification": {
+              "state": "UNVERIFIED",
+              "scannedCode": null,
+              "at": null
+            }
+          },
+          {
+            "seq": 4,
+            "dyestuffCode": "AUX-0101",
+            "name": "Sodium Sulphate",
+            "uom": "kg",
+            "lotNo": "2026-0112",
+            "containerId": "D-03",
+            "tareMg": 1850000,
+            "targetMg": 24000000,
+            "toleranceMg": 120000,
+            "minMg": 23880000,
+            "maxMg": 24120000,
+            "scale": {
+              "scaleId": "scale-32kg",
+              "label": "32 kg floor",
+              "uom": "kg"
+            },
+            "state": "ACTIVE",
+            "colour": "#c9d2dc",
+            "actualMg": null,
+            "verification": {
+              "state": "UNVERIFIED",
+              "scannedCode": null,
+              "at": null
+            }
+          },
+          {
+            "seq": 5,
+            "dyestuffCode": "AUX-0107",
+            "name": "Soda Ash",
+            "uom": "kg",
+            "lotNo": "2026-0155",
+            "containerId": "D-05",
+            "tareMg": 1850000,
+            "targetMg": 9600000,
+            "toleranceMg": 48000,
+            "minMg": 9552000,
+            "maxMg": 9648000,
+            "scale": {
+              "scaleId": "scale-32kg",
+              "label": "32 kg floor",
+              "uom": "kg"
+            },
+            "state": "PENDING",
+            "colour": "#e4eaf0",
+            "actualMg": null,
+            "verification": {
+              "state": "UNVERIFIED",
+              "scannedCode": null,
+              "at": null
+            }
+          }
+        ]
+      },
+      "nextTare": {
+        "seq": 4,
+        "scaleId": "scale-32kg",
+        "ok": true
+      }
+    }
+  },
+  "databaseRow": {
+    "table": "weighingms.weighing_record",
+    "row": {
+      "recordId": "d5afd67d-a924-4761-a1ee-d0cf38a99ea2",
+      "sessionId": "ed1ffc18-92f3-4ac3-9a0a-ee735b88b04e",
+      "seq": 3,
+      "batchId": "B-24187",
+      "dyestuffCode": "DYE-4471",
+      "name": "Remazol Yellow RGB",
+      "lotNo": "2026-0387",
+      "containerId": "C-12",
+      "tareMg": 214000,
+      "scaleId": "scale-3kg",
+      "actualMg": 94200,
+      "targetMg": 94000,
+      "tolMinMg": 93500,
+      "tolMaxMg": 94500,
+      "result": "IN_TOLERANCE",
+      "stable": true,
+      "operatorId": "OP-01",
+      "confirmedAt": "2026-12-22T12:41:50.126Z"
+    }
+  },
+  "auditEvent": [
+    {
+      "eventId": "224bcea2-258b-42de-abe7-93cb35285fb4",
+      "type": "COMPONENT_CONFIRMED",
+      "operatorId": "OP-01",
+      "payload": {
+        "seq": 3,
+        "result": "IN_TOLERANCE",
+        "actualMg": 94200,
+        "recordId": "d5afd67d-a924-4761-a1ee-d0cf38a99ea2",
+        "nextActiveSeq": 4
+      },
+      "at": "2026-12-22T12:41:50.126Z"
+    }
+  ],
+  "insertOnly": "weighing_record and audit_event refuse UPDATE and DELETE (trigger refuse_change, ADR-004)"
+}

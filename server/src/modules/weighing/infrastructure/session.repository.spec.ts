@@ -33,3 +33,38 @@ describe('SessionRepository.create error mapping', () => {
     await expect(repo(other).create(NEW, EVENT)).rejects.toBe(other);
   });
 });
+
+describe('SessionRepository.save error mapping (bolt 010)', () => {
+  const SESSION = {
+    sessionId: 'S-1',
+    batchId: 'B-1',
+    operatorId: 'OP-01',
+    status: 'ACTIVE' as const,
+    batch: { orderNo: 'SO', machine: 'M', shade: 'S' },
+    startedAt: new Date(),
+    completedAt: null,
+    components: [],
+  };
+  const RECORD = { seq: 3 } as Parameters<SessionRepository['save']>[4];
+  const repo = (error: unknown) =>
+    new SessionRepository({
+      $transaction: jest.fn().mockRejectedValue(error),
+    } as unknown as PrismaService);
+  const unique = new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
+
+  it('a second record for the same (session, seq) → ComponentChangedError (409 upstream)', async () => {
+    await expect(repo(unique).save(SESSION, [], [], new Date(), RECORD)).rejects.toMatchObject({
+      name: 'ComponentChangedError',
+      seq: 3,
+    });
+  });
+
+  it('a unique violation without a record, or any other error, passes through unchanged', async () => {
+    await expect(repo(unique).save(SESSION, [], [], new Date())).rejects.toBe(unique);
+    const other = new Error('db down');
+    await expect(repo(other).save(SESSION, [], [], new Date(), RECORD)).rejects.toBe(other);
+  });
+});

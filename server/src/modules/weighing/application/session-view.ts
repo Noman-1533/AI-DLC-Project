@@ -1,5 +1,9 @@
 import type { ScaleSelection } from '../domain/scale-selection';
-import { activeComponent, type ComponentState } from '../domain/weighing-session';
+import {
+  activeComponent,
+  type ComponentState,
+  type VerificationState,
+} from '../domain/weighing-session';
 import type { OperatorRecord } from '../infrastructure/operator.repository';
 import type { StoredSession } from '../infrastructure/session.repository';
 
@@ -17,6 +21,11 @@ export interface SessionComponentView {
   maxMg: number;
   scale: { scaleId: string; label: string; uom: string };
   state: ComponentState;
+  /** Recipe colour; null for sessions started before bolt 010 (the UI keeps its grey). */
+  colour: string | null;
+  /** The confirmed net weight ("✓ 1241.5"); null until CONFIRMED. */
+  actualMg: number | null;
+  verification: { state: VerificationState; scannedCode: string | null; at: string | null };
 }
 
 /** What the station shows for a session (top bar, rail, active component). */
@@ -63,6 +72,13 @@ export function toSessionView(
         maxMg: c.targetMg + c.toleranceMg,
         scale: { scaleId: c.scaleId, label: scale?.label ?? c.scaleId, uom: scale?.uom ?? c.uom },
         state: c.state,
+        colour: c.colour,
+        actualMg: c.actualMg,
+        verification: {
+          state: c.verification.state,
+          scannedCode: c.verification.scannedCode,
+          at: c.verification.at?.toISOString() ?? null,
+        },
       };
     }),
   };

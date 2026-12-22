@@ -12,6 +12,7 @@ import {
   type SessionRepository,
   type StoredSession,
 } from '../infrastructure/session.repository';
+import type { ActivationTare } from './activation-tare';
 import type { ScaleCatalog } from './scale-catalog';
 import { SessionService } from './session.service';
 
@@ -68,6 +69,10 @@ const stored = (status: StoredSession['status'] = 'ACTIVE'): StoredSession => ({
       toleranceMg: 500,
       scaleId: 'scale-3kg',
       state: 'ACTIVE',
+      verification: { state: 'UNVERIFIED', scannedCode: null, at: null },
+      actualMg: null,
+      confirmedAt: null,
+      colour: null,
     },
   ],
 });
@@ -78,6 +83,7 @@ describe('SessionService (mocked ports)', () => {
   >;
   let batches: { select: jest.Mock };
   let service: SessionService;
+  let activationTare: { tare: jest.Mock };
 
   beforeAll(() => Logger.overrideLogger(false));
   beforeEach(() => {
@@ -88,6 +94,11 @@ describe('SessionService (mocked ports)', () => {
       saveResume: jest.fn().mockImplementation((s: StoredSession) => Promise.resolve(s)),
     };
     batches = { select: jest.fn().mockResolvedValue(selection()) };
+    activationTare = {
+      tare: jest.fn((c: { seq: number; scaleId: string }) =>
+        Promise.resolve({ seq: c.seq, scaleId: c.scaleId, ok: true }),
+      ),
+    };
     const operators = {
       findById: jest.fn((id: string) => Promise.resolve(id === 'OP-01' ? OPERATOR : null)),
       list: jest.fn().mockResolvedValue([OPERATOR]),
@@ -102,6 +113,7 @@ describe('SessionService (mocked ports)', () => {
       batches as unknown as StationBatchService,
       scales as unknown as ScaleCatalog,
       { scaleThresholdMg: 2_000_000 } as AppConfig,
+      activationTare as unknown as ActivationTare,
       { now: () => Date.parse('2026-11-10T08:00:00Z') },
     );
   });
@@ -128,6 +140,37 @@ describe('SessionService (mocked ports)', () => {
       label: 'scale-3kg',
       uom: 'g',
     });
+  });
+
+  it('start: copies the recipe colour and tares the active component after the commit (bolt 010)', async () => {
+    const result = await service.start('B-1', 'OP-01');
+    const [created] = sessions.create.mock.calls[0];
+    expect(created.components[0]).toMatchObject({
+      colour: '#000',
+      verification: { state: 'UNVERIFIED' },
+    });
+    expect(result.tare).toEqual({ seq: 1, scaleId: 'scale-3kg', ok: true });
+    expect(sessions.create.mock.invocationCallOrder[0]).toBeLessThan(
+      activationTare.tare.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('resume: tares the active component; nothing to tare when every component is confirmed', async () => {
+    sessions.findLatestByBatch.mockResolvedValue(stored());
+    expect((await service.start('B-1', 'OP-01')).tare).toEqual({
+      seq: 1,
+      scaleId: 'scale-3kg',
+      ok: true,
+    });
+
+    const done = stored();
+    done.components[0].state = 'CONFIRMED';
+    sessions.findLatestByBatch.mockResolvedValue(done);
+    activationTare.tare.mockClear();
+    const result = await service.start('B-1', 'OP-01');
+    expect(result.tare).toBeNull();
+    expect(result.view.activeSeq).toBeNull();
+    expect(activationTare.tare).not.toHaveBeenCalled();
   });
 
   it('a target no scale can take → NO_SUITABLE_SCALE before anything is written', async () => {

@@ -105,6 +105,38 @@ describe('weight evaluation (story 003, WB-22) - integer mg only', () => {
       ).toMatchObject({ zone: 'OK', canConfirm: false, blockedBy: 'CONTAINER_MISSING' });
     });
 
+    it('identity (bolt 010): a mismatch or a missing required scan blocks an in-band reading', () => {
+      const ok = { weightMg: 94_000 };
+      expect(evaluate({ ...YELLOW, identity: 'IDENTITY_MISMATCH', reading: ok })).toMatchObject({
+        zone: 'OK',
+        canConfirm: false,
+        blockedBy: 'IDENTITY_MISMATCH',
+      });
+      expect(evaluate({ ...YELLOW, identity: 'IDENTITY_NOT_VERIFIED', reading: ok })).toMatchObject(
+        { canConfirm: false, blockedBy: 'IDENTITY_NOT_VERIFIED' },
+      );
+      expect(evaluate({ ...YELLOW, identity: null, reading: ok })).toMatchObject({
+        canConfirm: true,
+        blockedBy: null,
+      });
+    });
+
+    it('blockedBy order: SCALE_OFFLINE → CONTAINER_MISSING → IDENTITY → OUT_OF_RANGE → tolerance', () => {
+      const identity = 'IDENTITY_MISMATCH' as const;
+      const over = { weightMg: 3_000_100 }; // out of range AND over tolerance
+      expect(
+        evaluate({ ...YELLOW, containerMissing: true, identity, reading: null }).blockedBy,
+      ).toBe('SCALE_OFFLINE');
+      expect(
+        evaluate({ ...YELLOW, containerMissing: true, identity, reading: over }).blockedBy,
+      ).toBe('CONTAINER_MISSING');
+      expect(evaluate({ ...YELLOW, identity, reading: over }).blockedBy).toBe('IDENTITY_MISMATCH');
+      expect(evaluate({ ...YELLOW, reading: over }).blockedBy).toBe('OUT_OF_RANGE');
+      expect(evaluate({ ...YELLOW, reading: { weightMg: 94_600 } }).blockedBy).toBe(
+        'OVER_TOLERANCE',
+      );
+    });
+
     it('no reading (scale offline): no zone, nothing weighed, SCALE_OFFLINE', () => {
       expect(evaluate({ ...YELLOW, reading: null })).toEqual({
         zone: null,

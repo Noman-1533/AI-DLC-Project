@@ -40,12 +40,16 @@ export async function countPostings(batchId: string): Promise<{ postings: number
 }
 
 /**
- * Empties the weighing-session tables (sessions, components, audit events) and reloads the seeded
- * operators, so every API test starts with no sessions. Test database only.
+ * Empties the weighing-session tables (sessions, components, records, audit events) and reloads the
+ * seeded operators, so every API test starts with no sessions. Test database only. TRUNCATE, not
+ * DELETE: records and audit events are insert-only and their trigger refuses a DELETE (ADR-004).
  */
 export async function resetWeighingSessions(): Promise<void> {
   await withTestPrisma(async (prisma) => {
-    await prisma.weighingSession.deleteMany(); // components and events cascade
+    await prisma.$executeRawUnsafe(
+      'TRUNCATE "weighingms"."weighing_record", "weighingms"."audit_event", ' +
+        '"weighingms"."session_component", "weighingms"."weighing_session"',
+    );
     await prisma.operator.deleteMany({ where: { operatorId: { not: 'OP-01' } } });
     await loadOperatorMaster(prisma, readScenario());
   });
@@ -88,5 +92,12 @@ export async function listAuditEvents(
       orderBy: { at: 'asc' },
       select: { type: true, operatorId: true, payload: true },
     }),
+  );
+}
+
+/** A session's WeighingRecords, by seq (bolt 010). */
+export async function listRecords(sessionId: string) {
+  return withTestPrisma((prisma) =>
+    prisma.weighingRecord.findMany({ where: { sessionId }, orderBy: { seq: 'asc' } }),
   );
 }

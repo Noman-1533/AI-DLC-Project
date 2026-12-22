@@ -31,3 +31,26 @@ describe('validateEnv: weighing session settings (bolt 007, NFR-15)', () => {
     );
   });
 });
+
+describe('validateEnv: REQUIRE_DYESTUFF_SCAN (bolt 010, D-09)', () => {
+  it('defaults to false: scanning is optional', () => {
+    expect(validateEnv(BASE).REQUIRE_DYESTUFF_SCAN).toBe(false);
+  });
+
+  it.each([
+    ['true', true],
+    [' TRUE ', true],
+    ['false', false],
+    ['False', false],
+  ])('accepts %j as %s', (value, expected) => {
+    expect(validateEnv({ ...BASE, REQUIRE_DYESTUFF_SCAN: value }).REQUIRE_DYESTUFF_SCAN).toBe(
+      expected,
+    );
+  });
+
+  it.each(['yes', '1', '', 'on'])('refuses %j at boot (true or false only)', (value) => {
+    expect(() => validateEnv({ ...BASE, REQUIRE_DYESTUFF_SCAN: value })).toThrow(
+      'REQUIRE_DYESTUFF_SCAN must be true or false',
+    );
+  });
+});

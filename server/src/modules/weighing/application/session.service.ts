@@ -5,6 +5,7 @@ import { DomainError } from '../../../shared/errors/domain-error';
 import { StationBatchService } from '../../batches/application/station-batch.service';
 import { selectScale } from '../domain/scale-selection';
 import {
+  activeComponent,
   alignStates,
   decideStart,
   resumeEvents,
@@ -17,6 +18,7 @@ import {
   SessionRepository,
   StoredSession,
 } from '../infrastructure/session.repository';
+import { ActivationTare, type TareOutcome } from './activation-tare';
 import { ScaleCatalog } from './scale-catalog';
 import { SessionView, toSessionView } from './session-view';
 
@@ -24,6 +26,8 @@ export interface StartResult {
   view: SessionView;
   /** True when a new session was created (201); false for a resume (200). */
   created: boolean;
+  /** The tare of the component that became ACTIVE (story 004 AC1); null when none is active. */
+  tare: TareOutcome | null;
 }
 
 /**
@@ -40,6 +44,7 @@ export class SessionService {
     private readonly batches: StationBatchService,
     private readonly scales: ScaleCatalog,
     private readonly config: AppConfig,
+    private readonly activationTare: ActivationTare,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -65,7 +70,7 @@ export class SessionService {
     const scales = await this.scales.list(); // before the selection: a 503 here changes nothing
     const selection = await this.batches.select(batchId); // RELEASED → WEIGHING, or resume
 
-    if (latest !== null) return { view: await this.resume(latest, operator), created: false };
+    if (latest !== null) return this.resume(latest, operator);
 
     const lines: RecipeLine[] = selection.recipe.items.map((l) => ({
       seq: l.seq,
@@ -77,6 +82,7 @@ export class SessionService {
       tareMg: l.tareMg,
       targetMg: l.targetMg,
       toleranceMg: l.toleranceMg,
+      colour: l.colour,
     }));
     const threshold = this.config.scaleThresholdMg;
     const components = startComponents(
@@ -99,13 +105,14 @@ export class SessionService {
         { type: 'SESSION_STARTED', operatorId, payload: { activeSeq: components[0].seq } },
       );
       this.logger.log(`Session ${session.sessionId} started: ${batchId}, operator ${operatorId}`);
-      return { view: await this.view(session, operator, false), created: true };
+      const tare = await this.activationTare.tare(components[0]); // after the commit
+      return { view: await this.view(session, operator, false), created: true, tare };
     } catch (error) {
       if (!(error instanceof OpenSessionExistsError)) throw error;
       // Lost a race with another start of the same batch (ADR-002): continue the winner's session.
       const winner = await this.sessions.findLatestByBatch(batchId);
       if (winner === null) throw error;
-      return { view: await this.resume(winner, operator), created: false };
+      return this.resume(winner, operator);
     }
   }
 
@@ -118,7 +125,7 @@ export class SessionService {
     return this.view(session, operator!, false); // FK guarantees the operator exists
   }
 
-  private async resume(session: StoredSession, operator: OperatorRecord): Promise<SessionView> {
+  private async resume(session: StoredSession, operator: OperatorRecord): Promise<StartResult> {
     const components = alignStates(session.components);
     const events = resumeEvents(session.operatorId, operator.operatorId, components);
     const saved = await this.sessions.saveResume(
@@ -132,7 +139,9 @@ export class SessionService {
       `Session ${session.sessionId} resumed: ${session.batchId}, operator ${operator.operatorId}` +
         (session.operatorId === operator.operatorId ? '' : ` (was ${session.operatorId})`),
     );
-    return this.view(saved, operator, true);
+    const active = activeComponent(components);
+    const tare = active ? await this.activationTare.tare(active) : null; // after the commit
+    return { view: await this.view(saved, operator, true), created: false, tare };
   }
 
   private async view(

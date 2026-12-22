@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { DomainError } from '../../../shared/errors/domain-error';
+import type { AppConfig } from '../../../shared/config/app-config';
 import type { ScaleGateway } from '../../scale-gateway/scale.gateway';
 import type { SessionRepository, StoredSession } from '../infrastructure/session.repository';
 import { ScaleCatalog } from './scale-catalog';
@@ -26,6 +27,10 @@ const session = (containerId: string | null = 'C-12'): StoredSession => ({
       toleranceMg: 500,
       scaleId: 'scale-3kg',
       state: 'ACTIVE',
+      verification: { state: 'UNVERIFIED', scannedCode: null, at: null },
+      actualMg: null,
+      confirmedAt: null,
+      colour: null,
     },
   ],
 });
@@ -57,6 +62,7 @@ describe('LiveEvaluationService and ScaleCatalog (mocked scale gateway)', () => 
     service = new LiveEvaluationService(
       repo as unknown as SessionRepository,
       catalog,
+      { requireDyestuffScan: false } as AppConfig,
       gateway as unknown as ScaleGateway,
     );
   });
@@ -76,7 +82,7 @@ describe('LiveEvaluationService and ScaleCatalog (mocked scale gateway)', () => 
       errorCode: 'SCALE_UNAVAILABLE',
       label: null,
     });
-    expect(first.evaluation.blockedBy).toBe('SCALE_OFFLINE');
+    expect(first.evaluation?.blockedBy).toBe('SCALE_OFFLINE');
     const second = await service.live('S-1');
     expect(second.scale).toMatchObject({ online: true, label: '3 kg precision' });
     expect(gateway.listScales).toHaveBeenCalledTimes(2);
@@ -92,7 +98,7 @@ describe('LiveEvaluationService and ScaleCatalog (mocked scale gateway)', () => 
 
   it('an unexpected reading failure counts as SCALE_UNAVAILABLE', async () => {
     gateway.readWeight.mockRejectedValue(new Error('boom'));
-    expect((await service.live('S-1')).scale.errorCode).toBe('SCALE_UNAVAILABLE');
+    expect((await service.live('S-1')).scale?.errorCode).toBe('SCALE_UNAVAILABLE');
   });
 
   it('an active line with no container is blocked as CONTAINER_MISSING', async () => {
@@ -104,13 +110,26 @@ describe('LiveEvaluationService and ScaleCatalog (mocked scale gateway)', () => 
     });
   });
 
-  it('a session with every line confirmed is not active', async () => {
+  it('every line confirmed, session still ACTIVE → activeSeq null and nothing read (bolt 010)', async () => {
     const done = session();
     done.components[0].state = 'CONFIRMED';
     repo.findById.mockResolvedValue(done);
+    await expect(service.live('S-1')).resolves.toEqual({
+      sessionId: 'S-1',
+      activeSeq: null,
+      verification: null,
+      scale: null,
+      reading: null,
+      evaluation: null,
+    });
+    expect(gateway.readWeight).not.toHaveBeenCalled();
+  });
+
+  it('a COMPLETE session is not active → SESSION_NOT_ACTIVE', async () => {
+    repo.findById.mockResolvedValue({ ...session(), status: 'COMPLETE' });
     await expect(service.live('S-1')).rejects.toMatchObject({
       code: 'SESSION_NOT_ACTIVE',
-      details: { status: 'ACTIVE' },
+      details: { status: 'COMPLETE' },
     });
   });
 });

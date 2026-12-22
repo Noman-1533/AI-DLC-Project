@@ -2,11 +2,11 @@
 id: 006-confirm-component-weighing
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
-status: ready
+status: complete
 priority: must
-created: 2026-11-04T12:21:39Z
+created: '2026-11-04T12:21:39Z'
 assigned_bolt: 010-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 006-confirm-component-weighing

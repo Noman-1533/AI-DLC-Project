@@ -3,19 +3,39 @@ id: 010-weighing-session
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
 type: ddd-construction-bolt
-status: planned
-stories: [004-tare-and-retare-component, 005-verify-dyestuff-by-scan, 006-confirm-component-weighing, 007-progress-components-and-quit]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 004-tare-and-retare-component
+  - 005-verify-dyestuff-by-scan
+  - 006-confirm-component-weighing
+  - 007-progress-components-and-quit
+created: '2026-11-04T12:38:32Z'
+started: '2026-11-11T12:14:00Z'
+completed: '2026-12-22T13:09:51Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [007-weighing-session]
-enables_bolts: [011-weighing-station-ui, 012-weighing-session]
+stages_completed:
+  - name: model
+    completed: '2026-11-11T12:58:28Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-11-11T13:17:21Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-11-11T14:31:30Z'
+    artifact: adr-004-insert-only-tables-by-trigger.md
+  - name: implement
+    completed: '2026-12-22T12:16:52Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-22T13:08:37Z'
+    artifact: ddd-03-test-report.md
+requires_bolts:
+  - 007-weighing-session
+enables_bolts:
+  - 011-weighing-station-ui
+  - 012-weighing-session
 requires_units: []
 blocks: true
-
 complexity:
   avg_complexity: 3
   avg_uncertainty: 1

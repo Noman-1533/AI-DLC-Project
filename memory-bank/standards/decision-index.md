@@ -31,6 +31,14 @@ Use this to find relevant prior decisions when working on related features.
 
 -->
 
+### ADR-004: Weighing records and audit events are insert-only, enforced by a database trigger written in raw SQL
+- **Status**: accepted
+- **Date**: 2026-11-11
+- **Bolt**: 010-weighing-session (004-weighing-session)
+- **Path**: `bolts/010-weighing-session/adr-004-insert-only-tables-by-trigger.md`
+- **Summary**: A confirmed weighing must never change (FR-13 AC5, NFR-7, BRD DR-02). The migration adds a `refuse_change()` function and a `BEFORE UPDATE OR DELETE` row trigger on `weighing_record` and `audit_event`, and test clean-up uses `TRUNCATE`.
+- **Read when**: Adding or changing an insert-only table (records, audit events, overrides, write-back attempts), writing test clean-up helpers, deleting sessions, or squashing or regenerating migrations
+
 ### ADR-003: Copy the station recipe into the session when it starts
 - **Status**: accepted
 - **Date**: 2026-11-10
