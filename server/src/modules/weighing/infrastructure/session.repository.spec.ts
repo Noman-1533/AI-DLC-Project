@@ -43,6 +43,7 @@ describe('SessionRepository.save error mapping (bolt 010)', () => {
     batch: { orderNo: 'SO', machine: 'M', shade: 'S' },
     startedAt: new Date(),
     completedAt: null,
+    writeBack: null,
     components: [],
   };
   const RECORD = { seq: 3 } as Parameters<SessionRepository['save']>[4];

@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, Matches } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 import { ConsumptionLineDto } from './consumption.dto';
 
 /** A stored consumption posting, as the training read returns it (WB-26 evidence). */
@@ -46,4 +46,16 @@ export class OrgatexFaultDto {
   @ApiProperty({ example: true, description: 'true = every /api/batches… endpoint returns 503' })
   @IsBoolean()
   unavailable: boolean;
+
+  @ApiPropertyOptional({
+    example: 0,
+    description:
+      'Bolt 014: the consumption endpoint stores the posting, then answers this many ms late ' +
+      '(0 = off). Shows an ambiguous write-back failure; the reset sets it back to 0.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(30000)
+  lateResponseMs?: number;
 }

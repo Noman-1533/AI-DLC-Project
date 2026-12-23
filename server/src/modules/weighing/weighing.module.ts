@@ -5,7 +5,10 @@ import { PrinterGatewayModule } from '../printer-gateway/printer-gateway.module'
 import { ScaleGatewayModule } from '../scale-gateway/scale-gateway.module';
 import { ScannerGatewayModule } from '../scanner-gateway/scanner-gateway.module';
 import { ActivationTare } from './application/activation-tare';
+import { CompletionService } from './application/completion.service';
 import { ComponentCommandsService } from './application/component-commands.service';
+import { HistoryService } from './application/history.service';
+import { AuditEventRepository } from './infrastructure/audit-event.repository';
 import { LiveEvaluationService } from './application/live-evaluation.service';
 import { ScaleCatalog } from './application/scale-catalog';
 import { SessionService } from './application/session.service';
@@ -34,6 +37,9 @@ import { WeighingController } from './weighing.controller';
   providers: [
     SessionService,
     ComponentCommandsService,
+    CompletionService,
+    HistoryService,
+    AuditEventRepository,
     ActivationTare,
     LiveEvaluationService,
     StationStatusService,

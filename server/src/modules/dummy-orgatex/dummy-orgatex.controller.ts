@@ -104,11 +104,16 @@ export class DummyOrgatexController {
   @ApiConflictResponse({
     description: 'IDEMPOTENCY_CONFLICT · BATCH_NOT_RELEASED · BATCH_ALREADY_WEIGHED',
   })
-  postConsumption(
+  async postConsumption(
     @Param('batchId') batchId: string,
     @Headers(IDEMPOTENCY_KEY_HEADER.toLowerCase()) idempotencyKey: string | undefined,
     @Body() body: ConsumptionRequestDto,
   ): Promise<ConsumptionReceiptDto> {
-    return this.service.postConsumption(batchId, idempotencyKey, body);
+    const receipt = await this.service.postConsumption(batchId, idempotencyKey, body);
+    // Training fault (bolt 014): the posting is STORED, then the answer comes late, so the
+    // caller times out on a posting OrgaTEX has (story 011 AC4). Off unless switched on.
+    const lateMs = this.service.getFault().lateResponseMs;
+    if (lateMs > 0) await new Promise((resolve) => setTimeout(resolve, lateMs));
+    return receipt;
   }
 }

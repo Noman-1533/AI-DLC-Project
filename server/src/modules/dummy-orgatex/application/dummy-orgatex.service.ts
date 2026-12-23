@@ -111,19 +111,27 @@ export class DummyOrgatexService {
     return { items: rows.map(toPostingDto) };
   }
 
-  setFault(unavailable: boolean): { unavailable: boolean } {
+  setFault(
+    unavailable: boolean,
+    lateResponseMs?: number,
+  ): {
+    unavailable: boolean;
+    lateResponseMs: number;
+  } {
     this.fault.set(unavailable);
+    if (lateResponseMs !== undefined) this.fault.setLateResponse(lateResponseMs);
     return this.getFault();
   }
 
-  getFault(): { unavailable: boolean } {
-    return { unavailable: this.fault.isUnavailable };
+  getFault(): { unavailable: boolean; lateResponseMs: number } {
+    return { unavailable: this.fault.isUnavailable, lateResponseMs: this.fault.lateResponseMs };
   }
 
   /** Training reset (DB-2): seed reloaded from the single JSON file, postings gone, fault off. */
   async reset(): Promise<void> {
     await this.repository.reloadScenario(readScenario());
     this.fault.set(false);
+    this.fault.setLateResponse(0);
   }
 
   private async requireBatch(batchId: string): Promise<BatchRow> {

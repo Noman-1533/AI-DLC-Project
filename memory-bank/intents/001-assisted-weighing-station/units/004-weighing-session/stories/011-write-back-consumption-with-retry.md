@@ -2,11 +2,11 @@
 id: 011-write-back-consumption-with-retry
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
-status: ready
+status: complete
 priority: must
-created: 2026-11-04T12:21:39Z
+created: '2026-11-04T12:21:39Z'
 assigned_bolt: 014-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 011-write-back-consumption-with-retry

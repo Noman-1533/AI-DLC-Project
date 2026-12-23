@@ -4,6 +4,7 @@ import { randomInt } from 'node:crypto';
 import {
   addTestSupervisor,
   confirmComponents,
+  confirmWithRecords,
   listAuditEvents,
   listRecords,
   resetWeighingSessions,
@@ -142,5 +143,43 @@ describe('confirm durability: kill the server right after 201 (NFR-3)', () => {
     });
     const types = (await listAuditEvents(sessionId)).map((e) => e.type);
     expect(types).toEqual(expect.arrayContaining(['OVERRIDE', 'COMPONENT_CONFIRMED']));
+  }, 300_000);
+
+  it('a write-back PENDING at a hard kill is still PENDING after restart; Retry → CONFIRMED, one posting (bolt 014)', async () => {
+    await boot();
+    expect((await post('/_sim/reset')).status).toBe(200);
+    const start = await post('/station/sessions', { batchId: 'B-24187', operatorId: 'OP-01' });
+    const { sessionId } = (await start.json()) as { sessionId: string };
+    await confirmWithRecords(sessionId, { 1: 1_241_500, 2: 385_400, 3: 94_200, 4: 23_980_000 });
+    await post('/station/sessions', { batchId: 'B-24187', operatorId: 'OP-01' }); // resume at seq 5
+    await post('/_sim/scales/scale-32kg/set-weight', { weightMg: 9_621_000 });
+    await post('/_sim/orgatex/fault', { unavailable: true });
+
+    const res = await post(`/station/sessions/${sessionId}/components/5/confirm`);
+    expect(res.status).toBe(201);
+    const { completion } = (await res.json()) as {
+      completion: { writeBack: { status: string; idempotencyKey: string } };
+    };
+    expect(completion.writeBack.status).toBe('PENDING');
+    await killHard(); // the OrgaTEX fault is in memory: a restart clears it
+
+    await boot(); // a fresh process: the write-back state comes only from the database
+    const summary = await fetch(`${API}/station/sessions/${sessionId}/summary`);
+    expect(((await summary.json()) as { writeBack: { status: string } }).writeBack.status).toBe(
+      'PENDING',
+    );
+    const retry = await post(`/station/sessions/${sessionId}/write-back`);
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({
+      status: 'CONFIRMED',
+      idempotencyKey: completion.writeBack.idempotencyKey,
+      attempts: 2,
+    });
+    const postings = (await (
+      await fetch(`${API}/_sim/orgatex/postings?batchId=B-24187`)
+    ).json()) as { items: { idempotencyKey: string }[] };
+    expect(postings.items.map((p) => p.idempotencyKey)).toEqual([
+      completion.writeBack.idempotencyKey,
+    ]);
   }, 300_000);
 });

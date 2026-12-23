@@ -57,6 +57,7 @@ const stored = (status: StoredSession['status'] = 'ACTIVE'): StoredSession => ({
   batch: { orderNo: 'SO-1', machine: 'M-1', shade: 'Teal' },
   startedAt: new Date('2026-11-10T08:00:00Z'),
   completedAt: null,
+  writeBack: null,
   components: [
     {
       seq: 1,

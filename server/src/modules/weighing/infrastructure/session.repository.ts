@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import type { WriteBack } from '../domain/completion-policy';
 import type { WeighingRecordDraft } from '../domain/weighing-record';
 import type { SessionComponent, SessionEvent, SessionStatus } from '../domain/weighing-session';
 
@@ -13,6 +14,14 @@ export interface StoredSession {
   startedAt: Date;
   completedAt: Date | null;
   components: SessionComponent[];
+  /** The write-back to OrgaTEX; null until the session is COMPLETE (bolt 014, ADR-006). */
+  writeBack: WriteBack | null;
+}
+
+/** What a completion sets on the session row, in the same transaction (ADR-006 point 1). */
+export interface CompletionChange {
+  completedAt: Date;
+  writeBack: WriteBack;
 }
 
 export interface NewSession {
@@ -34,6 +43,14 @@ export class ComponentChangedError extends Error {
   ) {
     super(`Component ${seq} of session ${sessionId} changed concurrently`);
     this.name = 'ComponentChangedError';
+  }
+}
+
+/** The session is no longer ACTIVE: another request completed it (rolled back, nothing saved). */
+export class SessionChangedError extends Error {
+  constructor(readonly sessionId: string) {
+    super(`Session ${sessionId} changed concurrently`);
+    this.name = 'SessionChangedError';
   }
 }
 
@@ -140,6 +157,7 @@ export class SessionRepository {
     events: readonly SessionEvent[],
     at: Date,
     record?: WeighingRecordDraft,
+    completion?: CompletionChange,
   ): Promise<StoredSession> {
     const before = new Map(session.components.map((c) => [c.seq, c]));
     const changed = components.filter((c) => !sameComponent(before.get(c.seq), c));
@@ -153,6 +171,13 @@ export class SessionRepository {
           if (count !== 1) throw new ComponentChangedError(session.sessionId, c.seq);
         }
         if (record) await tx.weighingRecord.create({ data: record });
+        if (completion) {
+          const { count } = await tx.weighingSession.updateMany({
+            where: { sessionId: session.sessionId, status: 'ACTIVE' },
+            data: { status: 'COMPLETE', ...completionColumns(completion) },
+          });
+          if (count !== 1) throw new SessionChangedError(session.sessionId);
+        }
         if (events.length > 0) {
           await tx.auditEvent.createMany({
             data: events.map((e) => ({ ...toEventRow(e), sessionId: session.sessionId, at })),
@@ -169,7 +194,61 @@ export class SessionRepository {
       }
       throw error;
     }
-    return { ...session, components: [...components] };
+    return completion
+      ? {
+          ...session,
+          status: 'COMPLETE',
+          completedAt: completion.completedAt,
+          writeBack: completion.writeBack,
+          components: [...components],
+        }
+      : { ...session, components: [...components] };
+  }
+
+  /**
+   * Explicit completion of a session whose components are all CONFIRMED (story 010): status,
+   * completion time, the new write-back and SESSION_COMPLETED in one transaction, only if the
+   * session is still ACTIVE. Returns false when another request completed it first.
+   */
+  async complete(
+    session: StoredSession,
+    completion: CompletionChange,
+    event: SessionEvent,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.weighingSession.updateMany({
+        where: { sessionId: session.sessionId, status: 'ACTIVE' },
+        data: { status: 'COMPLETE', ...completionColumns(completion) },
+      });
+      if (count !== 1) return false;
+      await tx.auditEvent.create({
+        data: { ...toEventRow(event), sessionId: session.sessionId, at: completion.completedAt },
+      });
+      return true;
+    });
+  }
+
+  /**
+   * Saves one write-back attempt and its WRITE_BACK event (story 011), only if the write-back is
+   * still PENDING at the attempt count it was read with: two Retries at once record one attempt.
+   * Returns false when the other one won (the caller re-reads).
+   */
+  async saveWriteBackAttempt(
+    sessionId: string,
+    readAttempts: number,
+    writeBack: WriteBack,
+    event: SessionEvent,
+    at: Date,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.weighingSession.updateMany({
+        where: { sessionId, writeBackStatus: 'PENDING', writeBackAttempts: readAttempts },
+        data: writeBackColumns(writeBack),
+      });
+      if (count !== 1) return false;
+      await tx.auditEvent.create({ data: { ...toEventRow(event), sessionId, at } });
+      return true;
+    });
   }
 
   /** See openOvershootEpisode. */
@@ -222,6 +301,22 @@ export async function openOvershootEpisode(
     await tx.auditEvent.create({ data: { ...toEventRow(event), sessionId, at } });
     return true;
   });
+}
+
+function writeBackColumns(w: WriteBack) {
+  return {
+    writeBackStatus: w.status,
+    idempotencyKey: w.idempotencyKey,
+    writeBackAttempts: w.attempts,
+    writeBackLastAttemptAt: w.lastAttemptAt,
+    writeBackLastError: w.lastErrorCode,
+    writeBackPostingId: w.postingId,
+    writeBackConfirmedAt: w.confirmedAt,
+  };
+}
+
+function completionColumns(c: CompletionChange) {
+  return { completedAt: c.completedAt, ...writeBackColumns(c.writeBack) };
 }
 
 function sameComponent(a: SessionComponent | undefined, b: SessionComponent): boolean {
@@ -287,6 +382,18 @@ function toStored(row: Row): StoredSession {
     batch: { orderNo: row.orderNo, machine: row.machine, shade: row.shade },
     startedAt: row.startedAt,
     completedAt: row.completedAt,
+    writeBack:
+      row.writeBackStatus && row.idempotencyKey
+        ? {
+            status: row.writeBackStatus,
+            idempotencyKey: row.idempotencyKey,
+            attempts: row.writeBackAttempts,
+            lastAttemptAt: row.writeBackLastAttemptAt,
+            lastErrorCode: row.writeBackLastError,
+            postingId: row.writeBackPostingId,
+            confirmedAt: row.writeBackConfirmedAt,
+          }
+        : null,
     components: row.components.map((c) => ({
       seq: c.seq,
       dyestuffCode: c.dyestuffCode,

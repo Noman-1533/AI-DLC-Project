@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { loadContainerMaster } from '../src/modules/batches/infrastructure/container-master.loader';
@@ -76,13 +77,27 @@ export async function confirmComponents(sessionId: string, seqs: number[]): Prom
   });
 }
 
-/** Sets a session's status directly (COMPLETE arrives in bolt 014). */
+/**
+ * Sets a session's status directly. COMPLETE also sets what the completion CHECK requires
+ * (completion time, an Idempotency-Key, a PENDING write-back; bolt 014).
+ */
 export async function setSessionStatus(
   sessionId: string,
   status: 'ACTIVE' | 'COMPLETE',
 ): Promise<void> {
   await withTestPrisma(async (prisma) => {
-    await prisma.weighingSession.update({ where: { sessionId }, data: { status } });
+    await prisma.weighingSession.update({
+      where: { sessionId },
+      data:
+        status === 'COMPLETE'
+          ? {
+              status,
+              completedAt: new Date(),
+              idempotencyKey: randomUUID(),
+              writeBackStatus: 'PENDING',
+            }
+          : { status },
+    });
   });
 }
 
@@ -93,7 +108,7 @@ export async function listAuditEvents(
   return withTestPrisma((prisma) =>
     prisma.auditEvent.findMany({
       where: { sessionId },
-      orderBy: { at: 'asc' },
+      orderBy: [{ at: 'asc' }, { recordedOrder: 'asc' }],
       select: { type: true, operatorId: true, payload: true },
     }),
   );
@@ -118,5 +133,51 @@ export async function addTestSupervisor(
   const pinHash = await new ScryptPinHasher().hash(pin);
   await withTestPrisma(async (prisma) => {
     await prisma.supervisor.create({ data: { supervisorId, name, pinHash } });
+  });
+}
+
+/**
+ * Confirms components WITH their records (bolt 014): for each seq, a WeighingRecord with the
+ * session's snapshots and the actual weight given, and the component CONFIRMED. Unlike
+ * `confirmComponents`, this leaves what completion and the write-back read. Test database only.
+ */
+export async function confirmWithRecords(
+  sessionId: string,
+  actuals: Record<number, number>,
+): Promise<void> {
+  await withTestPrisma(async (prisma) => {
+    const session = await prisma.weighingSession.findUniqueOrThrow({
+      where: { sessionId },
+      include: { components: true },
+    });
+    const at = new Date();
+    for (const [seqText, actualMg] of Object.entries(actuals)) {
+      const c = session.components.find((x) => x.seq === Number(seqText))!;
+      await prisma.weighingRecord.create({
+        data: {
+          sessionId,
+          seq: c.seq,
+          batchId: session.batchId,
+          dyestuffCode: c.dyestuffCode,
+          name: c.name,
+          lotNo: c.lotNo,
+          containerId: c.containerId ?? 'NONE',
+          tareMg: c.tareMg ?? 0,
+          scaleId: c.scaleId,
+          actualMg,
+          targetMg: c.targetMg,
+          tolMinMg: c.targetMg - c.toleranceMg,
+          tolMaxMg: c.targetMg + c.toleranceMg,
+          result: 'IN_TOLERANCE',
+          stable: true,
+          operatorId: session.operatorId,
+          confirmedAt: at,
+        },
+      });
+      await prisma.sessionComponent.update({
+        where: { sessionId_seq: { sessionId, seq: c.seq } },
+        data: { state: 'CONFIRMED', actualMg, confirmedAt: at },
+      });
+    }
   });
 }

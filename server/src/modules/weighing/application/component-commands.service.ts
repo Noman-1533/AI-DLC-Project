@@ -32,13 +32,16 @@ import { evaluate } from '../domain/weight-evaluation';
 import { OperatorRepository } from '../infrastructure/operator.repository';
 import {
   ComponentChangedError,
+  SessionChangedError,
   SessionRepository,
+  type CompletionChange,
   type StoredSession,
 } from '../infrastructure/session.repository';
 import { SupervisorRepository } from '../infrastructure/supervisor.repository';
 import { WeighingRecordRepository } from '../infrastructure/weighing-record.repository';
 import { PIN_HASHER, type PinHasher } from './pin-hasher';
 import { ActivationTare, type TareOutcome } from './activation-tare';
+import { CompletionService, type CompletionView } from './completion.service';
 import { ScaleCatalog } from './scale-catalog';
 import { toSessionView, type SessionView } from './session-view';
 
@@ -94,6 +97,8 @@ export interface ConfirmResult {
   session: SessionView;
   /** The next component's tare (after the commit); null when the last component was confirmed. */
   nextTare: TareOutcome | null;
+  /** Set when this confirmation completed the batch: summary and write-back outcome (ADR-006). */
+  completion: CompletionView | null;
 }
 
 export interface QuitResult {
@@ -122,6 +127,7 @@ export class ComponentCommandsService {
     private readonly activationTare: ActivationTare,
     private readonly config: AppConfig,
     private readonly supervisors: SupervisorRepository,
+    private readonly completion: CompletionService,
     @Inject(PIN_HASHER) private readonly pins: PinHasher,
     @Inject(SCALE_GATEWAY) private readonly gateway: ScaleGateway,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -222,13 +228,17 @@ export class ComponentCommandsService {
         confirmedAt: at,
       },
     );
+    const finishing = confirmation.next
+      ? null
+      : await this.completion.prepare(session, session.components.length, confirmation.record, at);
     const saved = await this.saveOrConflict(
       session,
       seq,
       confirmation.components,
-      [confirmation.event],
+      finishing ? [confirmation.event, finishing.event] : [confirmation.event],
       at,
       confirmation.record,
+      finishing?.change,
     );
     this.logger.log(
       `Component confirmed: ${session.batchId} seq ${seq} record ${confirmation.record.recordId} ` +
@@ -236,8 +246,27 @@ export class ComponentCommandsService {
     );
 
     const nextTare = confirmation.next ? await this.activationTare.tare(confirmation.next) : null;
-    const { view, operator } = await this.view(saved);
-    return { record: recordView(confirmation.record, operator, null), session: view, nextTare };
+    const finished = finishing ? await this.finish(saved) : null;
+    const { view, operator } = await this.view(finished?.session ?? saved);
+    const completion = finished?.completion ?? null;
+    return {
+      record: recordView(confirmation.record, operator, null),
+      session: view,
+      nextTare,
+      completion,
+    };
+  }
+
+  /**
+   * After the completing commit: the first write-back attempt (ADR-006 point 2), then the session
+   * as stored now, so the answer shows the write-back's state after that attempt.
+   */
+  private async finish(
+    saved: StoredSession,
+  ): Promise<{ completion: CompletionView; session: StoredSession }> {
+    this.logger.log(`Batch completed: ${saved.batchId}`);
+    const completion = await this.completion.afterCommit(saved);
+    return { completion, session: (await this.sessions.findById(saved.sessionId)) ?? saved };
   }
 
   /**
@@ -344,13 +373,19 @@ export class ComponentCommandsService {
       { supervisorId: supervisor.supervisorId, reason: why },
       { surplusMg: evaluation.surplusMg },
     );
+    const finishing = result.next
+      ? null
+      : await this.completion.prepare(session, session.components.length, result.record, at);
     const saved = await this.saveOrConflict(
       session,
       seq,
       result.components,
-      [result.overrideEvent, result.event],
+      finishing
+        ? [result.overrideEvent, result.event, finishing.event]
+        : [result.overrideEvent, result.event],
       at,
       result.record,
+      finishing?.change,
     );
     this.logger.log(
       `Override approved: ${session.batchId} seq ${seq} record ${result.record.recordId} ` +
@@ -358,7 +393,9 @@ export class ComponentCommandsService {
     );
 
     const nextTare = result.next ? await this.activationTare.tare(result.next) : null;
-    const { view, operator } = await this.view(saved);
+    const finished = finishing ? await this.finish(saved) : null;
+    const { view, operator } = await this.view(finished?.session ?? saved);
+    const completion = finished?.completion ?? null;
     return {
       record: recordView(result.record, operator, {
         supervisorId: supervisor.supervisorId,
@@ -366,6 +403,7 @@ export class ComponentCommandsService {
       }),
       session: view,
       nextTare,
+      completion,
     };
   }
 
@@ -538,11 +576,12 @@ export class ComponentCommandsService {
     events: readonly SessionEvent[],
     at: Date,
     record?: WeighingRecordDraft,
+    completion?: CompletionChange,
   ): Promise<StoredSession> {
     try {
-      return await this.sessions.save(session, components, events, at, record);
+      return await this.sessions.save(session, components, events, at, record, completion);
     } catch (error) {
-      if (error instanceof ComponentChangedError)
+      if (error instanceof ComponentChangedError || error instanceof SessionChangedError)
         throw await this.alreadyConfirmed(session.sessionId, seq);
       throw error;
     }

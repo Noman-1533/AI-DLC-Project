@@ -188,4 +188,51 @@ describe('weighing_record and audit_event are insert-only (database level, ADR-0
       await expect(insert('OVERRIDDEN', 'SUP-01', 'Agreed with the dyer')).resolves.toBe(1);
     });
   });
+
+  describe('session completion fields (CHECK weighing_session_completion, bolt 014)', () => {
+    const update = (data: Record<string, unknown>) =>
+      withTestPrisma((prisma) => prisma.weighingSession.update({ where: { sessionId }, data }));
+    const key = '7d8a1f2e-0b6c-4c1e-9d3a-5f6e7a8b9c0d';
+
+    it.each([
+      ['COMPLETE without completion fields', { status: 'COMPLETE' }],
+      [
+        'COMPLETE without a write-back status',
+        { status: 'COMPLETE', completedAt: new Date(), idempotencyKey: key },
+      ],
+      [
+        'an ACTIVE session with a full completion',
+        { completedAt: new Date(), idempotencyKey: key, writeBackStatus: 'PENDING' },
+      ],
+      [
+        'CONFIRMED without the receipt',
+        {
+          status: 'COMPLETE',
+          completedAt: new Date(),
+          idempotencyKey: key,
+          writeBackStatus: 'CONFIRMED',
+        },
+      ],
+    ])('%s is refused', async (_label, data) => {
+      await expect(update(data)).rejects.toThrow(/weighing_session_completion/);
+    });
+
+    it('a COMPLETE session with its completion, then CONFIRMED with the receipt, is accepted', async () => {
+      await expect(
+        update({
+          status: 'COMPLETE',
+          completedAt: new Date(),
+          idempotencyKey: key,
+          writeBackStatus: 'PENDING',
+        }),
+      ).resolves.toMatchObject({ status: 'COMPLETE' });
+      await expect(
+        update({
+          writeBackStatus: 'CONFIRMED',
+          writeBackPostingId: 'P-1',
+          writeBackConfirmedAt: new Date(),
+        }),
+      ).resolves.toMatchObject({ writeBackStatus: 'CONFIRMED' });
+    });
+  });
 });

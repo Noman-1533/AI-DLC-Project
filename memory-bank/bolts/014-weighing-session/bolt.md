@@ -3,19 +3,40 @@ id: 014-weighing-session
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
 type: ddd-construction-bolt
-status: planned
-stories: [010-complete-batch, 011-write-back-consumption-with-retry, 012-batch-weighing-history-and-audit]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 010-complete-batch
+  - 011-write-back-consumption-with-retry
+  - 012-batch-weighing-history-and-audit
+created: '2026-11-04T12:38:32Z'
+started: '2026-12-22T17:43:30Z'
+completed: '2026-12-23T05:01:48Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [012-weighing-session, 002-orgatex-integration]
-enables_bolts: [015-ticket-printing, 016-weighing-station-ui]
-requires_units: [001-orgatex-integration]
+stages_completed:
+  - name: model
+    completed: '2026-12-22T17:45:03Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-22T17:48:35Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-22T19:00:28Z'
+    artifact: adr-006-completion-and-synchronous-write-back.md
+  - name: implement
+    completed: '2026-12-23T04:35:39Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-23T05:01:46Z'
+    artifact: ddd-03-test-report.md
+requires_bolts:
+  - 012-weighing-session
+  - 002-orgatex-integration
+enables_bolts:
+  - 015-ticket-printing
+  - 016-weighing-station-ui
+requires_units:
+  - 001-orgatex-integration
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1

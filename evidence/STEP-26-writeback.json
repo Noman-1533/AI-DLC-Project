@@ -1,0 +1,230 @@
+{
+  "workbookStep": 26,
+  "title": "OrgaTEX write-back of B-24187 (bolt 014, ADR-006)",
+  "capturedAt": "2026-12-23T04:57:10.299Z",
+  "environment": "built server on weighingms_test (port 3988); a recording proxy (port 3989) between WeighingMS and the Dummy OrgaTEX",
+  "completion": {
+    "sessionId": "17c09aa8-909a-492b-acd6-d35fac832495",
+    "batchId": "B-24187",
+    "summary": {
+      "componentsWeighed": 5,
+      "componentCount": 5,
+      "allWithinTolerance": true,
+      "totalDispensedMg": 35322100,
+      "startedAt": "2026-12-23T04:57:02.784Z",
+      "completedAt": "2026-12-23T04:57:09.849Z",
+      "elapsedMs": 7065,
+      "operator": {
+        "operatorId": "OP-01",
+        "name": "R. Karim",
+        "shift": "Shift A"
+      }
+    },
+    "writeBack": {
+      "status": "CONFIRMED",
+      "idempotencyKey": "7e014096-8495-487d-9656-c1b865c67b41",
+      "attempts": 1,
+      "lastAttemptAt": "2026-12-23T04:57:09.921Z",
+      "lastErrorCode": null,
+      "postingId": "11778778-7978-4698-86fb-af230f853d04",
+      "confirmedAt": "2026-12-23T04:57:09.897Z"
+    }
+  },
+  "orgatexExchanges": [
+    {
+      "at": "2026-12-23T04:57:09.919Z",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:3988/api/batches/B-24187/consumption",
+        "headers": {
+          "content-type": "application/json",
+          "idempotency-key": "7e014096-8495-487d-9656-c1b865c67b41"
+        },
+        "body": {
+          "sessionId": "17c09aa8-909a-492b-acd6-d35fac832495",
+          "operator": "OP-01",
+          "completedAt": "2026-12-23T04:57:09.849Z",
+          "lines": [
+            {
+              "seq": 1,
+              "dyestuffCode": "DYE-1180",
+              "lotNo": "2026-0341",
+              "targetMg": 1240000,
+              "actualMg": 1241500,
+              "uom": "g",
+              "scaleId": "scale-3kg",
+              "result": "IN_TOLERANCE"
+            },
+            {
+              "seq": 2,
+              "dyestuffCode": "DYE-2204",
+              "lotNo": "2026-0298",
+              "targetMg": 386000,
+              "actualMg": 385400,
+              "uom": "g",
+              "scaleId": "scale-3kg",
+              "result": "IN_TOLERANCE"
+            },
+            {
+              "seq": 3,
+              "dyestuffCode": "DYE-4471",
+              "lotNo": "2026-0387",
+              "targetMg": 94000,
+              "actualMg": 94200,
+              "uom": "g",
+              "scaleId": "scale-3kg",
+              "result": "IN_TOLERANCE"
+            },
+            {
+              "seq": 4,
+              "dyestuffCode": "AUX-0101",
+              "lotNo": "2026-0112",
+              "targetMg": 24000000,
+              "actualMg": 23980000,
+              "uom": "kg",
+              "scaleId": "scale-32kg",
+              "result": "IN_TOLERANCE"
+            },
+            {
+              "seq": 5,
+              "dyestuffCode": "AUX-0107",
+              "lotNo": "2026-0155",
+              "targetMg": 9600000,
+              "actualMg": 9621000,
+              "uom": "kg",
+              "scaleId": "scale-32kg",
+              "result": "IN_TOLERANCE"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "postingId": "11778778-7978-4698-86fb-af230f853d04",
+          "batchId": "B-24187",
+          "receivedAt": "2026-12-23T04:57:09.897Z"
+        }
+      }
+    }
+  ],
+  "storedPostings": [
+    {
+      "postingId": "11778778-7978-4698-86fb-af230f853d04",
+      "batchId": "B-24187",
+      "idempotencyKey": "7e014096-8495-487d-9656-c1b865c67b41",
+      "sessionId": "17c09aa8-909a-492b-acd6-d35fac832495",
+      "operator": "OP-01",
+      "completedAt": "2026-12-23T04:57:09.849Z",
+      "receivedAt": "2026-12-23T04:57:09.897Z",
+      "lines": [
+        {
+          "seq": 1,
+          "dyestuffCode": "DYE-1180",
+          "lotNo": "2026-0341",
+          "targetMg": 1240000,
+          "actualMg": 1241500,
+          "uom": "g",
+          "scaleId": "scale-3kg",
+          "result": "IN_TOLERANCE"
+        },
+        {
+          "seq": 2,
+          "dyestuffCode": "DYE-2204",
+          "lotNo": "2026-0298",
+          "targetMg": 386000,
+          "actualMg": 385400,
+          "uom": "g",
+          "scaleId": "scale-3kg",
+          "result": "IN_TOLERANCE"
+        },
+        {
+          "seq": 3,
+          "dyestuffCode": "DYE-4471",
+          "lotNo": "2026-0387",
+          "targetMg": 94000,
+          "actualMg": 94200,
+          "uom": "g",
+          "scaleId": "scale-3kg",
+          "result": "IN_TOLERANCE"
+        },
+        {
+          "seq": 4,
+          "dyestuffCode": "AUX-0101",
+          "lotNo": "2026-0112",
+          "targetMg": 24000000,
+          "actualMg": 23980000,
+          "uom": "kg",
+          "scaleId": "scale-32kg",
+          "result": "IN_TOLERANCE"
+        },
+        {
+          "seq": 5,
+          "dyestuffCode": "AUX-0107",
+          "lotNo": "2026-0155",
+          "targetMg": 9600000,
+          "actualMg": 9621000,
+          "uom": "kg",
+          "scaleId": "scale-32kg",
+          "result": "IN_TOLERANCE"
+        }
+      ]
+    }
+  ],
+  "weighingmsSession": {
+    "sessionId": "17c09aa8-909a-492b-acd6-d35fac832495",
+    "status": "COMPLETE",
+    "completedAt": "2026-12-23T04:57:09.849Z",
+    "writeBack": {
+      "status": "CONFIRMED",
+      "idempotencyKey": "7e014096-8495-487d-9656-c1b865c67b41",
+      "attempts": 1,
+      "lastAttemptAt": "2026-12-23T04:57:09.921Z",
+      "lastErrorCode": null,
+      "postingId": "11778778-7978-4698-86fb-af230f853d04",
+      "confirmedAt": "2026-12-23T04:57:09.897Z"
+    }
+  },
+  "orgatexBatchStatus": "WEIGHED",
+  "auditTail": [
+    {
+      "eventId": "5905b2c8-6aba-44a4-9f73-c076f181dd81",
+      "type": "COMPONENT_CONFIRMED",
+      "operatorId": "OP-01",
+      "at": "2026-12-23T04:57:09.849Z",
+      "payload": {
+        "seq": 5,
+        "result": "IN_TOLERANCE",
+        "actualMg": 9621000,
+        "recordId": "4a8eb3f9-1af7-416e-afa8-d4cb98cd3890",
+        "nextActiveSeq": null
+      }
+    },
+    {
+      "eventId": "fcc7794e-649a-4699-9e3e-c5bf139ab822",
+      "type": "SESSION_COMPLETED",
+      "operatorId": "OP-01",
+      "at": "2026-12-23T04:57:09.849Z",
+      "payload": {
+        "componentCount": 5,
+        "idempotencyKey": "7e014096-8495-487d-9656-c1b865c67b41",
+        "totalDispensedMg": 35322100,
+        "allWithinTolerance": true
+      }
+    },
+    {
+      "eventId": "d8f5ac2b-07de-4fd3-9513-d3d95f48882c",
+      "type": "WRITE_BACK",
+      "operatorId": "OP-01",
+      "at": "2026-12-23T04:57:09.921Z",
+      "payload": {
+        "attempt": 1,
+        "outcome": "CONFIRMED",
+        "postingId": "11778778-7978-4698-86fb-af230f853d04"
+      }
+    }
+  ]
+}

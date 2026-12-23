@@ -2,7 +2,7 @@
 unit: 004-weighing-session
 intent: 001-assisted-weighing-station
 created: 2026-11-10T11:41:28Z
-last_updated: 2026-12-22T17:11:33Z
+last_updated: 2026-12-23T05:02:00Z
 ---
 
 # Construction Log: weighing-session
@@ -31,7 +31,7 @@ last_updated: 2026-12-22T17:11:33Z
 | 007-weighing-session | 001, 002, 003, 013 | ✅ complete | 2026-11-10T12:23:55Z |
 | 010-weighing-session | 004, 005, 006, 007 | ✅ complete | 2026-12-22T13:09:51Z |
 | 012-weighing-session | 008, 009 | ✅ complete | 2026-12-22T17:11:33Z |
-| 014-weighing-session | 010, 011, 012 | [ ] planned | - |
+| 014-weighing-session | 010, 011, 012 | ✅ complete | 2026-12-22T17:43:30Z |
 
 ## Execution History
 
@@ -70,6 +70,17 @@ last_updated: 2026-12-22T17:11:33Z
 | 2026-12-22T16:56:29Z | 012-weighing-session | stage-complete | Implement approved by human (incl. Training Supervisor SUP-01 and training PIN); Stage 5: Test started |
 | 2026-12-22T17:10:00Z | 012-weighing-session | artifact | ddd-03-test-report.md: 681 server + 208 client tests green, process tests 2/2 (override survives a hard kill), coverage 99.54% statements (weighing domain 100%); PIN log-capture test; evidence STEP-24-overshoot-test.png, STEP-24-overshoot-decision.md test section; awaiting Test checkpoint |
 | 2026-12-22T17:11:33Z | 012-weighing-session | completed | Test approved by human; bolt-complete.cjs: bolt complete, stories 008, 009 complete; unit 004 stays in progress (bolt 014 remains) |
+| 2026-12-22T17:43:30Z | 014-weighing-session | started | Stage 1: Domain Model (batch completion, idempotent OrgaTEX write-back with Retry, history and audit; Workbook Steps 25-26) |
+| 2026-12-22T17:44:24Z | 014-weighing-session | artifact | ddd-01-domain-model.md written (completion in the last confirmation's transaction, WriteBack entity with one Idempotency-Key per session, body from immutable records, PENDING/CONFIRMED + manual Retry, summary, history by batch + audit by session; 10 decisions incl. the ambiguous-timeout test question); awaiting Model checkpoint |
+| 2026-12-22T17:45:03Z | 014-weighing-session | stage-complete | Domain model approved by human (decisions 1-10); Stage 2: Technical Design started |
+| 2026-12-22T17:45:54Z | 014-weighing-session | artifact | ddd-02-technical-design.md written (complete / write-back Retry / summary / audit / records-by-batch routes, write-back columns + CHECK on weighing_session, conditional attempt update, late-response training fault on Dummy OrgaTEX; 8 decisions incl. 2 ADR candidates); awaiting Design checkpoint |
+| 2026-12-22T17:48:35Z | 014-weighing-session | stage-complete | Technical design approved by human (decisions 1-8); Stage 3: ADR Analysis started |
+| 2026-12-22T18:10:56Z | 014-weighing-session | artifact | ADR-006 completion with the last confirmation + synchronous write-back, manual Retry, no background job (chosen by human from 3 candidates; the other 2 stay design decisions); decision index updated; awaiting ADR checkpoint |
+| 2026-12-22T19:00:28Z | 014-weighing-session | stage-complete | ADR-006 approved by human; Stage 4: Implement started |
+| 2026-12-22T19:24:58Z | 014-weighing-session | artifact | completion in the last confirmation's transaction + synchronous write-back with manual Retry, summary / audit / records-by-batch routes, CompletionService + HistoryService, migration 20261222190250 (write-back columns + CHECK), Dummy OrgaTEX lateResponseMs training fault; implementation-walkthrough.md (4 deviations, 2 findings for bolt 016); npm run check green (711 server + 229 client tests); awaiting Implement checkpoint |
+| 2026-12-23T04:35:39Z | 014-weighing-session | stage-complete | Implement approved by human; Stage 5: Test started |
+| 2026-12-23T05:00:50Z | 014-weighing-session | artifact | ddd-03-test-report.md: 711 server + 229 client tests green, process tests 3/3 (restart while PENDING → Retry → CONFIRMED), coverage 99.41% statements (weighing domain 100%); defect fixed: audit order of same-transaction events (migration weighingms_audit_order, recorded_order); evidence STEP-26-request/response/data.png + STEP-26-writeback.json via a recording proxy; awaiting Test checkpoint |
+| 2026-12-23T05:02:00Z | 014-weighing-session | completed | Test approved by human; bolt-complete.cjs: bolt complete, stories 010, 011, 012 complete; unit 004 complete (all 4 bolts done) |
 
 ## Execution Summary
 
@@ -77,9 +88,9 @@ last_updated: 2026-12-22T17:11:33Z
 |--------|-------|
 | Original bolts planned | 4 |
 | Current bolt count | 4 |
-| Bolts completed | 3 |
+| Bolts completed | 4 |
 | Bolts in progress | 0 |
-| Bolts remaining | 1 |
+| Bolts remaining | 0 |
 | Replanning events | 0 |
 
 ## Notes

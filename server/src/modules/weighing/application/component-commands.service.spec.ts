@@ -13,6 +13,7 @@ import {
 import type { SupervisorRepository } from '../infrastructure/supervisor.repository';
 import type { WeighingRecordRepository } from '../infrastructure/weighing-record.repository';
 import { ActivationTare } from './activation-tare';
+import type { CompletionService } from './completion.service';
 import { ComponentCommandsService } from './component-commands.service';
 import type { ScaleCatalog } from './scale-catalog';
 
@@ -49,6 +50,7 @@ const stored = (component = yellow(), next = true): StoredSession => ({
   batch: { orderNo: 'SO', machine: 'M', shade: 'S' },
   startedAt: new Date(NOW),
   completedAt: null,
+  writeBack: null,
   components: next
     ? [component, { ...yellow({ seq: 4, scaleId: 'scale-32kg', state: 'PENDING' }) }]
     : [component],
@@ -70,6 +72,7 @@ describe('ComponentCommandsService (mocked ports)', () => {
   let config: { requireDyestuffScan: boolean };
   let supervisors: { findWithHash: jest.Mock };
   let pins: { hash: jest.Mock; verify: jest.Mock };
+  let completion: { prepare: jest.Mock; afterCommit: jest.Mock };
   let service: ComponentCommandsService;
 
   beforeAll(() => Logger.overrideLogger(false));
@@ -96,6 +99,15 @@ describe('ComponentCommandsService (mocked ports)', () => {
         ),
       ),
     };
+    completion = {
+      prepare: jest.fn().mockResolvedValue({
+        change: { completedAt: new Date(NOW), writeBack: { status: 'PENDING' } },
+        event: { type: 'SESSION_COMPLETED', operatorId: 'OP-01', payload: {} },
+      }),
+      afterCommit: jest
+        .fn()
+        .mockResolvedValue({ sessionId: 'S-1', writeBack: { status: 'CONFIRMED' } }),
+    };
     pins = {
       hash: jest.fn().mockResolvedValue('DUMMY'),
       verify: jest.fn((pin: string, hash: string) =>
@@ -120,6 +132,7 @@ describe('ComponentCommandsService (mocked ports)', () => {
       new ActivationTare(gateway as unknown as ScaleGateway),
       config as AppConfig,
       supervisors as unknown as SupervisorRepository,
+      completion as unknown as CompletionService,
       pins,
       gateway as unknown as ScaleGateway,
       { now: () => NOW },
@@ -199,9 +212,14 @@ describe('ComponentCommandsService (mocked ports)', () => {
 
     it('the last component: no next tare, activeSeq null', async () => {
       sessions.findById.mockResolvedValue(stored(yellow(), false));
+      sessions.findById.mockResolvedValueOnce(stored(yellow(), false)).mockResolvedValueOnce(null);
       const result = await service.confirm('S-1', 3);
       expect(result.nextTare).toBeNull();
       expect(result.session.activeSeq).toBeNull();
+      // Bolt 014: the last confirmation completes the batch, then the write-back runs.
+      expect(completion.prepare).toHaveBeenCalledTimes(1);
+      expect(completion.afterCommit).toHaveBeenCalledTimes(1);
+      expect(result.completion).toMatchObject({ writeBack: { status: 'CONFIRMED' } });
       expect(gateway.tare).not.toHaveBeenCalled();
     });
 

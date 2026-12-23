@@ -14,6 +14,18 @@ export class WeighingRecordRepository {
     return this.prisma.weighingRecord.findMany({ where: { sessionId }, orderBy: { seq: 'asc' } });
   }
 
+  /** Story 012 / Workbook Step 25: every record of a batch, across its sessions, in seq order. */
+  findByBatch(batchId: string) {
+    return this.prisma.weighingRecord.findMany({
+      where: { batchId },
+      orderBy: [{ confirmedAt: 'asc' }, { seq: 'asc' }],
+      include: {
+        operator: { select: { operatorId: true, name: true, shift: true } },
+        supervisor: { select: { supervisorId: true, name: true } },
+      },
+    });
+  }
+
   findBySessionAndSeq(sessionId: string, seq: number): Promise<WeighingRecordDraft | null> {
     return this.prisma.weighingRecord.findUnique({ where: { sessionId_seq: { sessionId, seq } } });
   }

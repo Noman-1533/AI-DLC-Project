@@ -63,10 +63,12 @@ describe('Dummy OrgaTEX training controls (story 003-simulate-orgatex-outage-and
     it('reports the switch state', async () => {
       expect((await http.get('/api/_sim/orgatex/fault').expect(200)).body).toEqual({
         unavailable: false,
+        lateResponseMs: 0,
       });
-      expect((await setFault(true)).body).toEqual({ unavailable: true });
+      expect((await setFault(true)).body).toEqual({ unavailable: true, lateResponseMs: 0 });
       expect((await http.get('/api/_sim/orgatex/fault').expect(200)).body).toEqual({
         unavailable: true,
+        lateResponseMs: 0,
       });
     });
 

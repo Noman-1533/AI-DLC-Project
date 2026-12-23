@@ -14,6 +14,7 @@ const session = (containerId: string | null = 'C-12'): StoredSession => ({
   batch: { orderNo: 'SO', machine: 'M', shade: 'S' },
   startedAt: new Date(),
   completedAt: null,
+  writeBack: null,
   components: [
     {
       seq: 3,

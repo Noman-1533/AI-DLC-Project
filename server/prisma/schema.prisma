@@ -200,21 +200,30 @@ model Supervisor {
 /// unique index `weighing_session_one_active_per_batch` (raw SQL in the migration, ADR-002).
 /// The batch id is OrgaTEX's: no foreign key across schemas.
 model WeighingSession {
-  sessionId   String             @id @default(uuid()) @map("session_id") @db.Uuid
-  batchId     String             @map("batch_id")
-  operatorId  String             @map("operator_id")
-  operator    Operator           @relation(fields: [operatorId], references: [operatorId])
-  status      SessionStatus      @default(ACTIVE)
+  sessionId              String             @id @default(uuid()) @map("session_id") @db.Uuid
+  batchId                String             @map("batch_id")
+  operatorId             String             @map("operator_id")
+  operator               Operator           @relation(fields: [operatorId], references: [operatorId])
+  status                 SessionStatus      @default(ACTIVE)
   /// Batch header snapshot for the top bar (ADR-003).
-  orderNo     String             @map("order_no")
-  machine     String
-  shade       String
-  startedAt   DateTime           @map("started_at") @db.Timestamptz(3)
-  completedAt DateTime?          @map("completed_at") @db.Timestamptz(3)
-  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  components  SessionComponent[]
-  events      AuditEvent[]
-  records     WeighingRecord[]
+  orderNo                String             @map("order_no")
+  machine                String
+  shade                  String
+  startedAt              DateTime           @map("started_at") @db.Timestamptz(3)
+  completedAt            DateTime?          @map("completed_at") @db.Timestamptz(3)
+  /// Write-back to OrgaTEX (bolt 014, ADR-006). Set in the completing transaction; CHECK
+  /// weighing_session_completion (raw SQL) keeps COMPLETE, completedAt, the key and the status consistent.
+  writeBackStatus        WriteBackStatus?   @map("write_back_status")
+  idempotencyKey         String?            @unique @map("idempotency_key") @db.Uuid
+  writeBackAttempts      Int                @default(0) @map("write_back_attempts")
+  writeBackLastAttemptAt DateTime?          @map("write_back_last_attempt_at") @db.Timestamptz(3)
+  writeBackLastError     String?            @map("write_back_last_error")
+  writeBackPostingId     String?            @map("write_back_posting_id")
+  writeBackConfirmedAt   DateTime?          @map("write_back_confirmed_at") @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  components             SessionComponent[]
+  events                 AuditEvent[]
+  records                WeighingRecord[]
 
   @@index([batchId])
   @@map("weighing_session")
@@ -260,15 +269,18 @@ model SessionComponent {
 /// Insert-only audit trail (NFR-7). The trigger `audit_event_insert_only` (raw SQL in the bolt 010
 /// migration, ADR-004) refuses every UPDATE and DELETE; test clean-up uses TRUNCATE.
 model AuditEvent {
-  eventId    String          @id @default(uuid()) @map("event_id") @db.Uuid
-  sessionId  String          @map("session_id") @db.Uuid
-  session    WeighingSession @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
-  type       String
-  operatorId String          @map("operator_id")
-  payload    Json
-  at         DateTime        @db.Timestamptz(3)
+  eventId       String          @id @default(uuid()) @map("event_id") @db.Uuid
+  /// Insertion order (bolt 014): events of one transaction share `at`; this keeps them in the
+  /// order they were written, so the audit trail is chronological.
+  recordedOrder BigInt          @default(autoincrement()) @map("recorded_order")
+  sessionId     String          @map("session_id") @db.Uuid
+  session       WeighingSession @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  type          String
+  operatorId    String          @map("operator_id")
+  payload       Json
+  at            DateTime        @db.Timestamptz(3)
 
-  @@index([sessionId, at])
+  @@index([sessionId, at, recordedOrder])
   @@map("audit_event")
   @@schema("weighingms")
 }
@@ -304,6 +316,7 @@ model WeighingRecord {
   overrideReason String?          @map("override_reason")
 
   @@unique([sessionId, seq])
+  @@index([batchId])
   @@map("weighing_record")
   @@schema("weighingms")
 }
@@ -323,5 +336,14 @@ enum WeighingResult {
   OVERRIDDEN
 
   @@map("weighing_result")
+  @@schema("weighingms")
+}
+
+/// PENDING until OrgaTEX accepts the consumption; CONFIRMED with its receipt (ADR-006).
+enum WriteBackStatus {
+  PENDING
+  CONFIRMED
+
+  @@map("write_back_status")
   @@schema("weighingms")
 }

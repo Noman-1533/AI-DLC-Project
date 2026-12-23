@@ -84,6 +84,8 @@ describe('Component commands through the real dummies (unit 004, bolt 010; WB-23
         expect(res.body.nextTare).toEqual(
           next ? { seq: next.seq, scaleId: next.scaleId, ok: true } : null,
         );
+        // Bolt 014 (ADR-006): the last confirmation completes the batch and writes it back.
+        expect(res.body.completion?.writeBack.status ?? null).toBe(next ? null : 'CONFIRMED');
         if (next?.scaleId === c.scaleId) {
           // The automatic tare ran with the confirmed material still on the scale. As at the
           // station, the operator takes it off and re-tares with the next empty container (F2).
@@ -101,18 +103,15 @@ describe('Component commands through the real dummies (unit 004, bolt 010; WB-23
         [4, 'AUX-0101', 24_000_000, 'scale-32kg'],
         [5, 'AUX-0107', 9_600_000, 'scale-32kg'],
       ]);
-      const live = await http().get(`/api/station/sessions/${sessionId}/live`).expect(200);
-      expect(live.body).toEqual({
-        sessionId,
-        activeSeq: null,
-        verification: null,
-        overrideRequest: null,
-        scale: null,
-        reading: null,
-        evaluation: null,
-      });
+      // The session is COMPLETE now (bolt 014), so the live view has nothing to poll.
+      const live = await http().get(`/api/station/sessions/${sessionId}/live`).expect(409);
+      expect(live.body.error.code).toBe('SESSION_NOT_ACTIVE');
       const session = await http().get(`/api/station/sessions/${sessionId}`).expect(200);
-      expect(session.body).toMatchObject({ status: 'ACTIVE', activeSeq: null });
+      expect(session.body).toMatchObject({
+        status: 'COMPLETE',
+        activeSeq: null,
+        writeBack: { status: 'CONFIRMED', attempts: 1 },
+      });
       expect(session.body.components.map((c: { actualMg: number }) => c.actualMg)).toEqual(
         TEAL.map((c) => c.targetMg),
       );

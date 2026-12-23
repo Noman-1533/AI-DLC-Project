@@ -27,7 +27,7 @@ export class DummyOrgatexSimController {
   })
   @ApiOkResponse({ type: OrgatexFaultDto })
   setFault(@Body() body: OrgatexFaultDto): OrgatexFaultDto {
-    return this.service.setFault(body.unavailable);
+    return this.service.setFault(body.unavailable, body.lateResponseMs);
   }
 
   @Get('postings')

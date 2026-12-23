@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-22T16:33:14Z
-total_decisions: 5
+last_updated: 2026-12-22T18:10:56Z
+total_decisions: 6
 ---
 
 # Decision Index
@@ -30,6 +30,14 @@ Use this to find relevant prior decisions when working on related features.
 - **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
 
 -->
+
+### ADR-006: The batch completes with its last confirmation; the first write-back runs right after the commit, with manual Retry and no background job
+- **Status**: accepted
+- **Date**: 2026-12-22
+- **Bolt**: 014-weighing-session (004-weighing-session)
+- **Path**: `bolts/014-weighing-session/adr-006-completion-and-synchronous-write-back.md`
+- **Summary**: The last confirmation must complete the batch locally and durably before OrgaTEX is told, and the consumption must be posted exactly once (D-13, NFR-5). Completion, the write-back (PENDING) and its Idempotency-Key commit with the last record; the first attempt runs synchronously after the commit, a failure stays PENDING (not an HTTP error), and Retry is manual with the same key and body.
+- **Read when**: Working on batch completion, OrgaTEX write-back, Retry, idempotency keys, the done view, background jobs or automatic retries, or anything that calls an external system after a commit
 
 ### ADR-005: Overshoot is blocked and recovered by the operator; no recipe recalculation (Workbook Step 24)
 - **Status**: accepted

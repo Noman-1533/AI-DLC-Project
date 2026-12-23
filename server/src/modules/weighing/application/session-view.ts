@@ -1,4 +1,5 @@
 import type { ScaleSelection } from '../domain/scale-selection';
+import { writeBackView, type WriteBackView } from './completion.service';
 import {
   activeComponent,
   type ComponentState,
@@ -43,6 +44,9 @@ export interface SessionView {
   startedAt: string;
   activeSeq: number | null;
   components: SessionComponentView[];
+  /** Set once the session is COMPLETE (bolt 014). */
+  completedAt: string | null;
+  writeBack: WriteBackView | null;
 }
 
 export function toSessionView(
@@ -60,6 +64,8 @@ export function toSessionView(
     operator: { operatorId: operator.operatorId, name: operator.name, shift: operator.shift },
     startedAt: session.startedAt.toISOString(),
     activeSeq: activeComponent(session.components)?.seq ?? null,
+    completedAt: session.completedAt?.toISOString() ?? null,
+    writeBack: session.writeBack ? writeBackView(session.writeBack) : null,
     components: session.components.map((c) => {
       const scale = scales.get(c.scaleId);
       return {

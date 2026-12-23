@@ -28,7 +28,9 @@ export type SessionEventType =
   | 'OVERRIDE_REQUESTED'
   | 'OVERRIDE_CANCELLED'
   | 'OVERRIDE'
-  | 'OVERRIDE_REFUSED';
+  | 'OVERRIDE_REFUSED'
+  | 'SESSION_COMPLETED'
+  | 'WRITE_BACK';
 export type VerificationState = 'UNVERIFIED' | 'VERIFIED' | 'MISMATCH';
 
 /** The ACTIVE component's identity after the last verify scan (story 005). */

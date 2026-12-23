@@ -15,6 +15,14 @@ describe('weighing_session: at most one ACTIVE session per batch (database level
     machine: 'M',
     shade: 'S',
     startedAt: new Date(),
+    // A COMPLETE session carries its completion (CHECK weighing_session_completion, bolt 014).
+    ...(status === 'COMPLETE'
+      ? {
+          completedAt: new Date(),
+          idempotencyKey: randomUUID(),
+          writeBackStatus: 'PENDING' as const,
+        }
+      : {}),
   });
 
   beforeEach(resetWeighingSessions);

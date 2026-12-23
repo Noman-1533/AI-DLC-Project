@@ -102,6 +102,23 @@ class ComponentOverrideRequestDto {
   @ApiProperty({ example: 'OP-01' }) operatorId: string;
 }
 
+export class WriteBackDto {
+  @ApiProperty({ enum: ['PENDING', 'CONFIRMED'], example: 'CONFIRMED' }) status: string;
+  @ApiProperty({ format: 'uuid', description: 'Sent as Idempotency-Key on every attempt' })
+  idempotencyKey: string;
+  @ApiProperty({ example: 1 }) attempts: number;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String }) lastAttemptAt: string | null;
+  @ApiProperty({ nullable: true, type: String, example: null }) lastErrorCode: string | null;
+  @ApiProperty({ nullable: true, type: String }) postingId: string | null;
+  @ApiProperty({
+    format: 'date-time',
+    nullable: true,
+    type: String,
+    description: 'OrgaTEX receivedAt: "Written to OrgaTEX · CONFIRMED hh:mm:ss"',
+  })
+  confirmedAt: string | null;
+}
+
 export class SessionViewDto {
   @ApiProperty({ format: 'uuid' }) sessionId: string;
   @ApiProperty({ example: 'B-24187' }) batchId: string;
@@ -113,6 +130,8 @@ export class SessionViewDto {
   @ApiProperty({ format: 'date-time' }) startedAt: string;
   @ApiProperty({ example: 1, nullable: true, type: Number }) activeSeq: number | null;
   @ApiProperty({ type: [SessionComponentDto] }) components: SessionComponentDto[];
+  @ApiProperty({ format: 'date-time', nullable: true, type: String }) completedAt: string | null;
+  @ApiProperty({ type: WriteBackDto, nullable: true }) writeBack: WriteBackDto | null;
 }
 
 class LiveScaleDto {
@@ -266,6 +285,12 @@ export class ConfirmResultDto {
   @ApiProperty({ type: SessionViewDto }) session: SessionViewDto;
   @ApiProperty({ type: TareOutcomeDto, nullable: true, description: 'null after the last one' })
   nextTare: TareOutcomeDto | null;
+  @ApiProperty({
+    type: () => CompletionDto,
+    nullable: true,
+    description: 'Set when this call completed the batch (ADR-006)',
+  })
+  completion: CompletionDto | null;
 }
 
 export class QuitResultDto {
@@ -333,4 +358,48 @@ export class OverrideRequestResultDto {
   overrideRequest: OverrideRequestViewDto | null;
   @ApiPropertyOptional({ example: 96400, description: 'The reading the request was accepted on' })
   weightMg?: number;
+}
+
+// ─── bolt 014: completion, write-back, history ───────────────────────────────
+
+class SummaryOperatorDto {
+  @ApiProperty({ example: 'OP-01' }) operatorId: string;
+  @ApiProperty({ example: 'R. Karim' }) name: string;
+  @ApiProperty({ example: 'Shift A' }) shift: string;
+}
+
+export class CompletionSummaryDto {
+  @ApiProperty({ example: 5 }) componentsWeighed: number;
+  @ApiProperty({ example: 5 }) componentCount: number;
+  @ApiProperty({ example: true, description: 'false when any record is OVERRIDDEN' })
+  allWithinTolerance: boolean;
+  @ApiProperty({ example: 35322100, description: 'Sum of the actuals, integer mg' })
+  totalDispensedMg: number;
+  @ApiProperty({ format: 'date-time' }) startedAt: string;
+  @ApiProperty({ format: 'date-time' }) completedAt: string;
+  @ApiProperty({ example: 1260000 }) elapsedMs: number;
+  @ApiProperty({ type: SummaryOperatorDto }) operator: SummaryOperatorDto;
+}
+
+export class CompletionDto {
+  @ApiProperty({ format: 'uuid' }) sessionId: string;
+  @ApiProperty({ example: 'B-24187' }) batchId: string;
+  @ApiProperty({ type: CompletionSummaryDto }) summary: CompletionSummaryDto;
+  @ApiProperty({ type: WriteBackDto }) writeBack: WriteBackDto;
+}
+
+export class AuditEventDto {
+  @ApiProperty({ format: 'uuid' }) eventId: string;
+  @ApiProperty({ example: 'WRITE_BACK' }) type: string;
+  @ApiProperty({ example: 'OP-01' }) operatorId: string;
+  @ApiProperty({ format: 'date-time' }) at: string;
+  @ApiProperty({ type: Object, example: { attempt: 1, outcome: 'CONFIRMED' } }) payload: unknown;
+}
+
+export class AuditTrailDto {
+  @ApiProperty({ type: [AuditEventDto] }) items: AuditEventDto[];
+}
+
+export class HistoryRecordListDto {
+  @ApiProperty({ type: [WeighingRecordDto] }) items: WeighingRecordDto[];
 }

@@ -23,7 +23,9 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { DomainError } from '../../shared/errors/domain-error';
+import { CompletionService } from './application/completion.service';
 import { ComponentCommandsService } from './application/component-commands.service';
+import { HistoryService } from './application/history.service';
 import { LiveEvaluationService } from './application/live-evaluation.service';
 import { SessionService } from './application/session.service';
 import { StationStatusService } from './application/station-status.service';
@@ -33,6 +35,10 @@ import {
   OperatorListDto,
   OverrideDto,
   OverrideRequestResultDto,
+  AuditTrailDto,
+  CompletionDto,
+  HistoryRecordListDto,
+  WriteBackDto,
   SupervisorListDto,
   QuitResultDto,
   RetareResultDto,
@@ -70,6 +76,8 @@ export class WeighingController {
     private readonly live: LiveEvaluationService,
     private readonly status: StationStatusService,
     private readonly commands: ComponentCommandsService,
+    private readonly completion: CompletionService,
+    private readonly history: HistoryService,
   ) {}
 
   @Get('operators')
@@ -274,6 +282,64 @@ export class WeighingController {
       body.pin,
       body.reason,
     );
+  }
+
+  @Post('sessions/:sessionId/complete')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Complete the batch (story 010, ADR-006)',
+    description:
+      'Normally the last confirmation completes the batch itself. This call completes a session ' +
+      'whose components are all confirmed, and is idempotent: a COMPLETE session gets the same ' +
+      'answer. The first write-back to OrgaTEX runs right after the completion.',
+  })
+  @ApiOkResponse({ type: CompletionDto })
+  @ApiNotFoundResponse({ description: 'SESSION_NOT_FOUND' })
+  @ApiConflictResponse({ description: 'BATCH_INCOMPLETE' })
+  complete(@Param('sessionId', ParseUUIDPipe) sessionId: string): Promise<CompletionDto> {
+    return this.completion.complete(sessionId);
+  }
+
+  @Post('sessions/:sessionId/write-back')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Retry the OrgaTEX write-back (story 011, D-13)',
+    description:
+      'PENDING → one attempt with the same Idempotency-Key and body; CONFIRMED → no call. A ' +
+      'failure is a state (200, status PENDING, lastErrorCode), not an HTTP error.',
+  })
+  @ApiOkResponse({ type: WriteBackDto })
+  @ApiNotFoundResponse({ description: 'SESSION_NOT_FOUND' })
+  @ApiConflictResponse({ description: 'SESSION_NOT_COMPLETE' })
+  retryWriteBack(@Param('sessionId', ParseUUIDPipe) sessionId: string): Promise<WriteBackDto> {
+    return this.completion.retry(sessionId);
+  }
+
+  @Get('sessions/:sessionId/summary')
+  @ApiOperation({ summary: 'Completion summary and write-back state (story 010)' })
+  @ApiOkResponse({ type: CompletionDto })
+  @ApiNotFoundResponse({ description: 'SESSION_NOT_FOUND' })
+  @ApiConflictResponse({ description: 'SESSION_NOT_COMPLETE' })
+  getSummary(@Param('sessionId', ParseUUIDPipe) sessionId: string): Promise<CompletionDto> {
+    return this.completion.summary(sessionId);
+  }
+
+  @Get('sessions/:sessionId/audit')
+  @ApiOperation({ summary: 'The session audit trail, oldest first (story 012, FR-19); read only' })
+  @ApiOkResponse({ type: AuditTrailDto })
+  @ApiNotFoundResponse({ description: 'SESSION_NOT_FOUND' })
+  getAudit(@Param('sessionId', ParseUUIDPipe) sessionId: string): Promise<AuditTrailDto> {
+    return this.history.auditTrail(sessionId);
+  }
+
+  @Get('batches/:batchId/records')
+  @ApiOperation({
+    summary: 'A batch weighing history: every record with its snapshots (story 012, WB-25)',
+    description: 'Read only. `{ items: [] }` for a batch never weighed.',
+  })
+  @ApiOkResponse({ type: HistoryRecordListDto })
+  getRecords(@Param('batchId') batchId: string): Promise<HistoryRecordListDto> {
+    return this.history.recordsForBatch(batchId);
   }
 
   @Get('status')
