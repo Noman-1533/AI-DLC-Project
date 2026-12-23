@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, NETWORK_UNREACHABLE } from '../api/http';
-import { getQueue, startSession } from '../api/station';
+import { getQueue, getSession, startSession } from '../api/station';
 import type { QueueItem, SessionView, StationQueue } from '../api/types';
 import { hhmm } from '../format';
 import { useScannerInput } from '../hooks/useScannerInput';
@@ -23,6 +23,25 @@ function loadFailedText(code: string): string {
   if (code === 'ORGATEX_UNAVAILABLE') return t('error.ORGATEX_UNAVAILABLE');
   if (code === NETWORK_UNREACHABLE) return t('error.NETWORK_UNREACHABLE');
   return t('queue.loadFailed', { code });
+}
+
+/**
+ * Story 006/006 edge case (bolt 016, plan decision 2): a batch whose write-back is still PENDING is
+ * reopened on V3 so it can be retried. The 409 BATCH_ALREADY_WEIGHED names its session; a batch
+ * already CONFIRMED keeps the "already weighed" message.
+ */
+async function reopenPending(e: unknown): Promise<SessionView | null> {
+  if (!(e instanceof ApiError) || e.code !== 'BATCH_ALREADY_WEIGHED') return null;
+  const sessionId = (e.details as { sessionId?: unknown } | undefined)?.sessionId;
+  if (typeof sessionId !== 'string') return null;
+  try {
+    const session = await getSession(sessionId);
+    return session.status === 'COMPLETE' && session.writeBack?.status === 'PENDING'
+      ? session
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function startFailedText(code: string, batchId: string): string {
@@ -71,6 +90,11 @@ export function QueueView({ operatorId, scannerEnabled, onStationId, onStarted }
         const session = await startSession(batchId, operatorId);
         onStarted(session);
       } catch (e) {
+        const reopened = await reopenPending(e);
+        if (reopened) {
+          onStarted(reopened);
+          return;
+        }
         setMessage(startFailedText(codeOf(e), batchId));
         setBusyBatch(null);
       }

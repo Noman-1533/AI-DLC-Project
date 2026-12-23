@@ -1,11 +1,13 @@
 import { request } from './http';
 import type {
+  CompletionView,
   ConfirmResult,
   LiveView,
   LiveViewDone,
   Operator,
   OverrideInput,
   OverrideRequestResult,
+  PrintResult,
   QuitResult,
   RetareResult,
   SessionView,
@@ -14,7 +16,9 @@ import type {
   StationRecipe,
   StationStatus,
   Supervisor,
+  TicketView,
   VerifyResult,
+  WriteBackView,
 } from './types';
 
 /** The station's batch queue from OrgaTEX, via WeighingMS (Workbook Step 19). */
@@ -111,4 +115,27 @@ export function override(
   input: OverrideInput,
 ): Promise<ConfirmResult> {
   return request<ConfirmResult>('POST', componentPath(sessionId, seq, 'override'), input);
+}
+
+const sessionPath = (sessionId: string, action: string) =>
+  `/station/sessions/${encodeURIComponent(sessionId)}/${action}`;
+
+/** V3 summary and write-back state of a COMPLETE session (story 004/010). */
+export function getSummary(sessionId: string): Promise<CompletionView> {
+  return request<CompletionView>('GET', sessionPath(sessionId, 'summary'));
+}
+
+/** Retry the OrgaTEX write-back (story 004/011): a failure is PENDING, not an error. */
+export function retryWriteBack(sessionId: string): Promise<WriteBackView> {
+  return request<WriteBackView>('POST', sessionPath(sessionId, 'write-back'));
+}
+
+/** The composed weighing ticket for the preview (story 005/001). */
+export function getTicket(sessionId: string): Promise<TicketView> {
+  return request<TicketView>('GET', sessionPath(sessionId, 'ticket'));
+}
+
+/** Print (or reprint) the ticket; `503 PRINTER_UNAVAILABLE` when the printer is down. */
+export function printTicket(sessionId: string): Promise<PrintResult> {
+  return request<PrintResult>('POST', sessionPath(sessionId, 'ticket/print'));
 }

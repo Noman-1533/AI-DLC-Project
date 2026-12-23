@@ -1,6 +1,15 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ALL_ONLINE, OPERATORS, QUEUE, SESSION } from './__fixtures__/station';
+import {
+  ALL_ONLINE,
+  completeSession,
+  OPERATORS,
+  QUEUE,
+  SESSION,
+  TICKET,
+  COMPLETION_PENDING,
+  WRITE_BACK_PENDING,
+} from './__fixtures__/station';
 import { ApiError } from './api/http';
 
 vi.mock('./api/station', () => ({
@@ -11,6 +20,10 @@ vi.mock('./api/station', () => ({
   getSession: vi.fn(),
   getLive: vi.fn(() => new Promise(() => undefined)),
   getRecipe: vi.fn(() => new Promise(() => undefined)),
+  getSummary: vi.fn(),
+  getTicket: vi.fn(),
+  printTicket: vi.fn(),
+  retryWriteBack: vi.fn(),
 }));
 vi.mock('./api/sim', () => ({
   SIM_DEVICES: ['scale-3kg', 'scale-32kg', 'scanner', 'printer', 'orgatex'],
@@ -87,6 +100,25 @@ describe('App: the station from start-up to the Weigh screen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Back to queue' }));
     expect(await screen.findByText('B-24187')).toBeTruthy();
     expect(screen.queryByTestId('batch-crumb')).toBeNull();
+  });
+
+  it('a batch with a PENDING write-back reopens on V3; Next batch (F3) goes back to the queue (bolt 016)', async () => {
+    sessionStorage.setItem('weighingms.operator', JSON.stringify(OPERATORS[0]));
+    const pending = completeSession(WRITE_BACK_PENDING);
+    vi.mocked(api.startSession).mockRejectedValue(
+      new ApiError(409, 'BATCH_ALREADY_WEIGHED', 'x', { sessionId: pending.sessionId }),
+    );
+    vi.mocked(api.getSession).mockResolvedValue(pending);
+    vi.mocked(api.getSummary).mockResolvedValue(COMPLETION_PENDING);
+    vi.mocked(api.getTicket).mockResolvedValue(TICKET);
+    render(<App />);
+    fireEvent.click((await screen.findByText('B-24187')).closest('tr') as HTMLElement);
+    expect(await screen.findByText('Batch B-24187 weighed')).toBeTruthy();
+    expect(await screen.findByText('PENDING · OrgaTEX unavailable')).toBeTruthy();
+    expect(screen.getByTestId('batch-crumb')).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'F3' });
+    expect(await screen.findByText('B-24187')).toBeTruthy();
+    expect(screen.queryByText('Batch B-24187 weighed')).toBeNull();
   });
 
   it('the training panel sits outside the device frame', async () => {

@@ -4,6 +4,7 @@
  */
 import type {
   BlockedBy,
+  CompletionView,
   LiveView,
   Operator,
   QueueItem,
@@ -12,7 +13,9 @@ import type {
   StationQueue,
   StationRecipe,
   StationStatus,
+  TicketView,
   Verification,
+  WriteBackView,
   WeightZone,
 } from '../api/types';
 
@@ -358,3 +361,86 @@ export function wedgeScan(code: string, target: EventTarget = window): void {
     target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
   }
 }
+
+/** B-24187 complete (bolt 016): every component CONFIRMED, write-back as given. */
+export function completeSession(writeBack: WriteBackView = WRITE_BACK_CONFIRMED): SessionView {
+  return {
+    ...tealSession(TEAL_COMPONENTS.length + 1),
+    status: 'COMPLETE',
+    completedAt: '2026-08-04T07:48:21.000Z',
+    writeBack,
+  };
+}
+
+export const WRITE_BACK_CONFIRMED: WriteBackView = {
+  status: 'CONFIRMED',
+  idempotencyKey: '7e014096-8495-487d-9656-c1b865c67b41',
+  attempts: 1,
+  lastAttemptAt: '2026-08-04T07:48:22.100Z',
+  lastErrorCode: null,
+  postingId: '11778778-7978-4698-86fb-af230f853d04',
+  confirmedAt: '2026-08-04T07:48:22.000Z',
+};
+
+export const WRITE_BACK_PENDING: WriteBackView = {
+  ...WRITE_BACK_CONFIRMED,
+  status: 'PENDING',
+  lastErrorCode: 'ORGATEX_UNAVAILABLE',
+  postingId: null,
+  confirmedAt: null,
+};
+
+/** The completion of B-24187 with the prototype's actuals (FR-16 AC2: 35.322 kg; 6 min 41 s). */
+export const COMPLETION_CONFIRMED: CompletionView = {
+  sessionId: SESSION.sessionId,
+  batchId: 'B-24187',
+  summary: {
+    componentsWeighed: 5,
+    componentCount: 5,
+    allWithinTolerance: true,
+    totalDispensedMg: 35_322_100,
+    startedAt: '2026-08-04T07:41:40.000Z',
+    completedAt: '2026-08-04T07:48:21.000Z',
+    elapsedMs: 401_000,
+    operator: { operatorId: 'OP-01', name: 'R. Karim', shift: 'Shift A' },
+  },
+  writeBack: WRITE_BACK_CONFIRMED,
+};
+
+export const COMPLETION_PENDING: CompletionView = {
+  ...COMPLETION_CONFIRMED,
+  writeBack: WRITE_BACK_PENDING,
+};
+
+const RULE = '-'.repeat(32);
+
+/** The composed B-24187 ticket as the server returns it (bolt 015). */
+export const TICKET: TicketView = {
+  sessionId: SESSION.sessionId,
+  batchId: 'B-24187',
+  header: 'FCI DYEING — WEIGHING TICKET',
+  lines: [
+    RULE,
+    'BATCH   B-24187',
+    'ORDER   SO-9931',
+    'MACHINE JET-04',
+    'SHADE   Teal 4C',
+    'DATE    2026-08-04 07:48',
+    'OPER.   R. Karim',
+    RULE,
+    'COMPONENT       TGT     ACT',
+    'Blue RSPL    1240.0  1241.5 g',
+    'Red RB        386.0   385.4 g',
+    'Yellow RGB     94.0    94.2 g',
+    'Na2SO4       24.000  23.980 kg',
+    'Soda Ash      9.600   9.621 kg',
+    RULE,
+    'ALL WITHIN TOLERANCE',
+  ],
+  barcode: {
+    symbology: 'CODE128',
+    data: 'B-24187',
+    svg: '<svg viewBox="0 0 10 4" xmlns="http://www.w3.org/2000/svg"><path d="M1 0L1 4"/></svg>',
+  },
+  printed: { count: 0, lastTicketId: null, lastPrintedAt: null },
+};

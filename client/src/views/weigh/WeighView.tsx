@@ -11,7 +11,7 @@ import {
   retare,
   verifyScan,
 } from '../../api/station';
-import type { OverrideInput, SessionView } from '../../api/types';
+import type { CompletionView, OverrideInput, SessionView } from '../../api/types';
 import { formatMg } from '../../format';
 import { useLiveWeight } from '../../hooks/useLiveWeight';
 import { useScannerInput } from '../../hooks/useScannerInput';
@@ -27,9 +27,12 @@ import { SurplusPanel } from './SurplusPanel';
 
 interface Props {
   session: SessionView;
-  /** A new or re-read session (confirm, progression) goes back to the App. */
-  onSession: (session: SessionView) => void;
-  /** Back to V1: after a quit, or from the "all components weighed" panel. */
+  /**
+   * A new or re-read session (confirm, progression) goes back to the App, with the completion when
+   * that confirmation completed the batch (bolt 014): the App then opens V3.
+   */
+  onSession: (session: SessionView, completion?: CompletionView | null) => void;
+  /** Back to V1 after a quit. */
   onLeave: () => void;
 }
 
@@ -139,7 +142,7 @@ export function WeighView({ session, onSession, onLeave }: Props) {
     void run(active.seq, async () => {
       const result = await confirm(session.sessionId, active.seq);
       refreshingFor.current = result.session.activeSeq ?? 0;
-      onSession(result.session);
+      onSession(result.session, result.completion ?? null);
       const next = result.session.components.find((c) => c.seq === result.session.activeSeq);
       const tare = result.nextTare;
       const sameScale = next !== undefined && next.scale.scaleId === active.scale.scaleId;
@@ -210,7 +213,7 @@ export function WeighView({ session, onSession, onLeave }: Props) {
         const result = await override(session.sessionId, active.seq, input);
         refreshingFor.current = result.session.activeSeq ?? 0;
         setOverrideOpen(false);
-        onSession(result.session);
+        onSession(result.session, result.completion ?? null);
         const next = result.session.components.find((c) => c.seq === result.session.activeSeq);
         setRetareHintFor(next && next.scale.scaleId === active.scale.scaleId ? next.seq : null);
         setMessage({
@@ -282,24 +285,8 @@ export function WeighView({ session, onSession, onLeave }: Props) {
     keysEnabled,
   );
 
-  if (!active) {
-    return (
-      <div className="stage">
-        <RecipeRail session={session} colours={colours} />
-        <section className="weigh done-panel" aria-label={t('weigh.done.title')}>
-          <h2 className="nm">{t('weigh.done.title')}</h2>
-          <p className="sm">
-            {t('weigh.done.body', { total: session.components.length, batchId: session.batchId })}
-          </p>
-          <div className="actions">
-            <button type="button" className="key" onClick={onLeave}>
-              {t('weigh.done.back')}
-            </button>
-          </div>
-        </section>
-      </div>
-    );
-  }
+  // The batch is complete: the App shows V3 (DoneView) for the COMPLETE session (bolt 016).
+  if (!active) return null;
 
   const verification = live?.verification ?? active.verification;
   // The persistent notes when there is no newer message: a wrong dyestuff, then the F2 hint.

@@ -4,13 +4,16 @@ import { useEffect, useRef } from 'react';
 export interface WeighKeyHandlers {
   F1?: () => void;
   F2?: () => void;
+  /** Next batch on V3 (bolt 016). */
+  F3?: () => void;
   F4?: () => void;
 }
 
-const BOUND = new Set(['F1', 'F2', 'F4']);
+const BOUND = new Set(['F1', 'F2', 'F3', 'F4']);
 
 /**
- * F1 OK · Confirm, F2 Re-tare, F4 Quit (NFR-11, story 006/004). Bound on the window only while
+ * F1 OK · Confirm, F2 Re-tare, F4 Quit (NFR-11, story 006/004); on V3 F1 Print and F3 Next batch
+ * (story 006/006). Bound on the window only while
  * the calling view is mounted and `enabled` (no dialog open). The browser's own action for these
  * keys (F1 opens help) is always suppressed on V2, and a held key does not repeat the action.
  */

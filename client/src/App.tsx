@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
-import type { Operator, SessionView } from './api/types';
+import type { CompletionView, Operator, SessionView } from './api/types';
 import { useStationStatus } from './hooks/useStationStatus';
 import { t } from './i18n/en';
 import { ErrorBoundary } from './shell/ErrorBoundary';
 import { OperatorPicker } from './shell/OperatorPicker';
 import { StatusStrip } from './shell/StatusStrip';
 import { TopBar } from './shell/TopBar';
+import { DoneView } from './views/done/DoneView';
 import { QueueView } from './views/QueueView';
 import { WeighView } from './views/weigh/WeighView';
 
@@ -48,13 +49,26 @@ export function App() {
   const [operator, setOperator] = useState<Operator | null>(loadOperator);
   const [stationId, setStationId] = useState<string | null>(null);
   const [session, setSession] = useState<SessionView | null>(null);
+  /** The completion from the confirm answer that completed the batch (bolt 014), for V3. */
+  const [completion, setCompletion] = useState<CompletionView | null>(null);
   const { status, reachable } = useStationStatus();
 
   const chooseOperator = useCallback((chosen: Operator) => {
     saveOperator(chosen);
     setOperator(chosen);
   }, []);
-  const backToQueue = useCallback(() => setSession(null), []);
+  const backToQueue = useCallback(() => {
+    setSession(null);
+    setCompletion(null);
+  }, []);
+  const onSession = useCallback((next: SessionView, done?: CompletionView | null) => {
+    setSession(next);
+    if (done) setCompletion(done);
+  }, []);
+  const onStarted = useCallback((next: SessionView) => {
+    setSession(next);
+    setCompletion(null);
+  }, []);
 
   return (
     <>
@@ -70,15 +84,22 @@ export function App() {
           </div>
           <main>
             <ErrorBoundary>
-              {session ? (
-                <WeighView session={session} onSession={setSession} onLeave={backToQueue} />
+              {session?.status === 'COMPLETE' ? (
+                <DoneView
+                  key={session.sessionId}
+                  session={session}
+                  completion={completion?.sessionId === session.sessionId ? completion : null}
+                  onNext={backToQueue}
+                />
+              ) : session ? (
+                <WeighView session={session} onSession={onSession} onLeave={backToQueue} />
               ) : (
                 operator && (
                   <QueueView
                     operatorId={operator.operatorId}
                     scannerEnabled
                     onStationId={setStationId}
-                    onStarted={setSession}
+                    onStarted={onStarted}
                   />
                 )
               )}

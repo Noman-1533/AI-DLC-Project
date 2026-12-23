@@ -84,6 +84,63 @@ export interface SessionView {
   startedAt: string;
   activeSeq: number | null;
   components: SessionComponent[];
+  /** Set when COMPLETE (bolt 014). */
+  completedAt?: string | null;
+  /** The OrgaTEX write-back; null until COMPLETE (bolt 014). */
+  writeBack?: WriteBackView | null;
+}
+
+/** The OrgaTEX write-back of a completed batch (story 004/011, ADR-006). */
+export interface WriteBackView {
+  status: 'PENDING' | 'CONFIRMED';
+  idempotencyKey: string;
+  attempts: number;
+  lastAttemptAt: string | null;
+  /** Why the last attempt failed (e.g. ORGATEX_UNAVAILABLE); null after success. */
+  lastErrorCode: string | null;
+  postingId: string | null;
+  /** OrgaTEX's receivedAt: "Written to OrgaTEX · CONFIRMED hh:mm:ss" (FR-17 AC4). */
+  confirmedAt: string | null;
+}
+
+/** The completion summary (story 004/010, FR-16) and the write-back state. */
+export interface CompletionView {
+  sessionId: string;
+  batchId: string;
+  summary: {
+    componentsWeighed: number;
+    componentCount: number;
+    allWithinTolerance: boolean;
+    totalDispensedMg: number;
+    startedAt: string;
+    completedAt: string;
+    elapsedMs: number;
+    operator: { operatorId: string; name: string; shift: string };
+  };
+  writeBack: WriteBackView;
+}
+
+/** The composed weighing ticket (story 005/001, bolt 015). */
+export interface TicketView {
+  sessionId: string;
+  batchId: string;
+  header: string;
+  /** 32-column text lines, composed by the server from the stored records. */
+  lines: string[];
+  /** The server's Code 128 of the batch id; `svg` is drawn as an image (plan decision 5). */
+  barcode: { symbology: 'CODE128'; data: string; svg: string };
+  /** Successful prints so far: the next print is a reprint when count > 0 (story 005/003). */
+  printed: { count: number; lastTicketId: string | null; lastPrintedAt: string | null };
+}
+
+/** The answer to Print ticket (stories 005/002, 005/003). */
+export interface PrintResult {
+  ticketId: string;
+  receivedAt: string;
+  reprint: boolean;
+  content: string;
+  /** The ticket as printed (with the REPRINT line for a reprint). */
+  ticket: TicketView;
 }
 
 export type WeightZone = 'UNDER' | 'NEAR' | 'OK' | 'OVER';
@@ -230,6 +287,8 @@ export interface ConfirmResult {
   session: SessionView;
   /** The next component's tare; null after the last component. */
   nextTare: TareOutcome | null;
+  /** Set when this confirmation completed the batch (bolt 014): V3 opens with it. */
+  completion?: CompletionView | null;
 }
 
 export interface QuitResult {

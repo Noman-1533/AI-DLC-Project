@@ -2,13 +2,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  COMPLETION_CONFIRMED,
   serverLive,
   TEAL_COMPONENTS,
   TEAL_RECIPE,
   tealSession,
   wedgeScan,
 } from '../../__fixtures__/station';
-import type { ConfirmResult, LiveView, SessionView } from '../../api/types';
+import type { CompletionView, ConfirmResult, LiveView, SessionView } from '../../api/types';
 
 vi.mock('../../api/station', () => ({
   getLive: vi.fn(),
@@ -36,13 +37,20 @@ let liveAnswer: (session: SessionView) => LiveView;
 /** The session as the host holds it now (read by the mocked getLive). */
 const held: { session: SessionView } = { session: tealSession(1) };
 
+/** Every session handed back to the App, with its completion (bolt 016: V3 opens with it). */
+const handedOver = vi.fn<(session: SessionView, completion?: CompletionView | null) => void>();
+
 function Host({ initial, onLeave }: { initial: SessionView; onLeave?: () => void }) {
   const [session, setSession] = useState(initial);
   useEffect(() => {
     held.session = session;
   }, [session]);
+  const onSession = (next: SessionView, completion?: CompletionView | null) => {
+    handedOver(next, completion);
+    setSession(next);
+  };
   return (
-    <WeighView session={session} onSession={setSession} onLeave={onLeave ?? (() => undefined)} />
+    <WeighView session={session} onSession={onSession} onLeave={onLeave ?? (() => undefined)} />
   );
 }
 
@@ -112,6 +120,7 @@ async function weighAt(activeSeq: number, weightMg: number | null, onLeave?: () 
 describe('V2 Weigh screen actions (story 006/004, Workbook Steps 23 and 25)', () => {
   beforeEach(() => {
     for (const m of [getLive, getSession, confirm, retare, quit, verifyScan]) m.mockReset();
+    handedOver.mockReset();
     vi.mocked(station.getRecipe).mockReset().mockResolvedValue(TEAL_RECIPE);
     getLive.mockImplementation(() =>
       held.session.activeSeq === null
@@ -380,21 +389,31 @@ describe('V2 Weigh screen actions (story 006/004, Workbook Steps 23 and 25)', ()
     });
   });
 
-  describe('all components confirmed (plan decision 5)', () => {
-    it('confirming Soda Ash shows "All components weighed" and stops polling; Back to queue leaves', async () => {
+  describe('all components confirmed (bolt 016: V3 takes over)', () => {
+    it('confirming Soda Ash hands the session and its completion to the App and stops polling', async () => {
       const onLeave = vi.fn();
       await weighAt(5, sodaAsh.targetMg, onLeave);
-      confirm.mockResolvedValue(confirmResult(5, sodaAsh.targetMg));
+      const result = { ...confirmResult(5, sodaAsh.targetMg), completion: COMPLETION_CONFIRMED };
+      confirm.mockResolvedValue(result);
       await waitFor(() => expect(okKey().disabled).toBe(false));
       fireEvent.click(okKey());
-      await waitFor(() => expect(screen.getByText('All components weighed')).toBeTruthy());
-      expect(screen.getByText('5 of 5 components weighed')).toBeTruthy();
+      await waitFor(() =>
+        expect(handedOver).toHaveBeenLastCalledWith(result.session, COMPLETION_CONFIRMED),
+      );
       expect(screen.queryByRole('button', { name: /OK · Confirm/ })).toBeNull();
       const polls = getLive.mock.calls.length;
       await new Promise((r) => setTimeout(r, 250));
       expect(getLive.mock.calls.length).toBe(polls);
-      fireEvent.click(key(/Back to queue/));
-      expect(onLeave).toHaveBeenCalledTimes(1);
+      expect(onLeave).not.toHaveBeenCalled();
+    });
+
+    it('a confirmation that did not complete the batch hands over no completion', async () => {
+      await weighAt(3, yellow.targetMg);
+      confirm.mockResolvedValue(confirmResult(3, yellow.targetMg));
+      await waitFor(() => expect(okKey().disabled).toBe(false));
+      fireEvent.click(okKey());
+      await waitFor(() => expect(handedOver).toHaveBeenCalled());
+      expect(handedOver.mock.lastCall?.[1]).toBeNull();
     });
   });
 

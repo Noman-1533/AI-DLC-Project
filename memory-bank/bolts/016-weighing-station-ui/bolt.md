@@ -3,19 +3,32 @@ id: 016-weighing-station-ui
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [006-completion-screen-and-ticket]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 006-completion-screen-and-ticket
+created: '2026-11-04T12:38:32Z'
+started: '2026-12-23T06:51:44Z'
+completed: '2026-12-23T09:32:34Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [013-weighing-station-ui, 014-weighing-session, 015-ticket-printing]
-enables_bolts: [017-weighing-station-ui]
-requires_units: [005-ticket-printing]
+stages_completed:
+  - name: plan
+    completed: '2026-12-23T07:04:39Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-12-23T08:39:54Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-23T09:32:28Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 013-weighing-station-ui
+  - 014-weighing-session
+  - 015-ticket-printing
+enables_bolts:
+  - 017-weighing-station-ui
+requires_units:
+  - 005-ticket-printing
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1

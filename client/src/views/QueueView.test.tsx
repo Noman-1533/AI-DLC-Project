@@ -1,15 +1,26 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { QUEUE, SESSION, wedgeScan } from '../__fixtures__/station';
+import {
+  completeSession,
+  QUEUE,
+  SESSION,
+  WRITE_BACK_PENDING,
+  wedgeScan,
+} from '../__fixtures__/station';
 import { ApiError } from '../api/http';
 import type { StationQueue } from '../api/types';
 import { hhmm } from '../format';
 
-vi.mock('../api/station', () => ({ getQueue: vi.fn(), startSession: vi.fn() }));
-const { getQueue, startSession } = await import('../api/station');
+vi.mock('../api/station', () => ({
+  getQueue: vi.fn(),
+  startSession: vi.fn(),
+  getSession: vi.fn(),
+}));
+const { getQueue, getSession, startSession } = await import('../api/station');
 const { QueueView } = await import('./QueueView');
 const getQueueMock = vi.mocked(getQueue);
 const startSessionMock = vi.mocked(startSession);
+const getSessionMock = vi.mocked(getSession);
 
 const refuse = (status: number, code: string) => new ApiError(status, code, code);
 
@@ -34,6 +45,7 @@ describe('QueueView: V1 Select batch (story 002, Workbook Step 19)', () => {
   beforeEach(() => {
     getQueueMock.mockReset().mockResolvedValue(QUEUE);
     startSessionMock.mockReset().mockResolvedValue({ ...SESSION, tare: null });
+    getSessionMock.mockReset();
   });
   afterEach(cleanup);
 
@@ -121,7 +133,8 @@ describe('QueueView: V1 Select batch (story 002, Workbook Step 19)', () => {
   describe('touch selection (AC2, AC4)', () => {
     it('touching B-24187 starts it on the server and hands the session over (V2 opens)', async () => {
       const { onStarted } = renderQueue();
-      fireEvent.click(row(await screen.findByText('B-24187').then(() => 'B-24187')));
+      await screen.findByText('B-24187');
+      fireEvent.click(row('B-24187'));
       expect(startSessionMock).toHaveBeenCalledWith('B-24187', 'OP-01');
       expect(screen.getByText('Starting B-24187…')).toBeTruthy();
       await vi.waitFor(() => expect(onStarted).toHaveBeenCalledWith({ ...SESSION, tare: null }));
@@ -246,6 +259,47 @@ describe('QueueView: V1 Select batch (story 002, Workbook Step 19)', () => {
       cleanup();
       await act(() => Promise.resolve().then(() => resolve(QUEUE)));
       expect(onStationId).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a batch whose write-back is still PENDING (bolt 016, story 006/006 edge case)', () => {
+    const weighed = (details?: unknown) =>
+      new ApiError(409, 'BATCH_ALREADY_WEIGHED', 'Batch already weighed', details);
+
+    it('is reopened: the session behind the 409 is handed over, so V3 shows it with Retry', async () => {
+      const pending = completeSession(WRITE_BACK_PENDING);
+      startSessionMock.mockRejectedValue(
+        weighed({ batchId: 'B-24187', sessionId: pending.sessionId }),
+      );
+      getSessionMock.mockResolvedValue(pending);
+      const { onStarted } = renderQueue();
+      await screen.findByText('B-24187');
+      fireEvent.click(row('B-24187'));
+      await vi.waitFor(() => expect(onStarted).toHaveBeenCalledWith(pending));
+      expect(getSessionMock).toHaveBeenCalledWith(pending.sessionId);
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it.each([
+      ['its write-back is CONFIRMED', () => getSessionMock.mockResolvedValue(completeSession())],
+      ['the session cannot be read', () => getSessionMock.mockRejectedValue(new Error('down'))],
+    ])('keeps "Batch already weighed" when %s', async (_case, arrange) => {
+      startSessionMock.mockRejectedValue(weighed({ sessionId: SESSION.sessionId }));
+      arrange();
+      const { onStarted } = renderQueue();
+      await screen.findByText('B-24187');
+      fireEvent.click(row('B-24187'));
+      expect((await screen.findByRole('alert')).textContent).toContain('Batch already weighed');
+      expect(onStarted).not.toHaveBeenCalled();
+    });
+
+    it('a 409 without a session id does not read anything', async () => {
+      startSessionMock.mockRejectedValue(weighed());
+      renderQueue();
+      await screen.findByText('B-24187');
+      fireEvent.click(row('B-24187'));
+      expect((await screen.findByRole('alert')).textContent).toContain('Batch already weighed');
+      expect(getSessionMock).not.toHaveBeenCalled();
     });
   });
 });

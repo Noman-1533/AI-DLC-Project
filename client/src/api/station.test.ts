@@ -110,3 +110,22 @@ describe('supervisor override calls (bolt 013 → bolt 012 routes)', () => {
     expect(String(requestMock.mock.calls[0][1])).not.toContain('482913');
   });
 });
+
+describe('V3 calls (bolt 016 → bolt 014 and 015 routes)', () => {
+  beforeEach(() => requestMock.mockReset().mockResolvedValue({}));
+  const base = '/station/sessions/s%2F1';
+
+  it('getSummary → GET …/summary; retryWriteBack → POST …/write-back (no body)', async () => {
+    await station.getSummary('s/1');
+    await station.retryWriteBack('s/1');
+    expect(requestMock).toHaveBeenNthCalledWith(1, 'GET', `${base}/summary`);
+    expect(requestMock).toHaveBeenNthCalledWith(2, 'POST', `${base}/write-back`);
+  });
+
+  it('getTicket → GET …/ticket; printTicket → POST …/ticket/print (no body: nothing from the UI)', async () => {
+    await station.getTicket('s/1');
+    await station.printTicket('s/1');
+    expect(requestMock).toHaveBeenNthCalledWith(1, 'GET', `${base}/ticket`);
+    expect(requestMock).toHaveBeenNthCalledWith(2, 'POST', `${base}/ticket/print`);
+  });
+});

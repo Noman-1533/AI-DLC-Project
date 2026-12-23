@@ -2,7 +2,7 @@
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
 created: 2026-11-10T12:26:30Z
-last_updated: 2026-12-22T17:41:52Z
+last_updated: 2026-12-23T09:32:34Z
 ---
 
 # Construction Log: weighing-station-ui
@@ -34,7 +34,7 @@ last_updated: 2026-12-22T17:41:52Z
 | 009-weighing-station-ui | 003, 007 | ✅ complete | 2026-11-10T13:39:36Z |
 | 011-weighing-station-ui | 004 | ✅ complete | 2026-12-22T16:23:58Z |
 | 013-weighing-station-ui | 005 | ✅ complete | 2026-12-22T17:41:52Z |
-| 016-weighing-station-ui | 006 | [ ] planned | - |
+| 016-weighing-station-ui | 006 | ✅ complete | 2026-12-23T09:32:34Z |
 | 017-weighing-station-ui | 008 | [ ] planned | - |
 
 ## Execution History
@@ -69,6 +69,13 @@ last_updated: 2026-12-22T17:41:52Z
 | 2026-12-22T17:36:42Z | 013-weighing-station-ui | stage-complete | Implement approved by human (override at 0 g kept per ADR-005); Stage 3: Test started |
 | 2026-12-22T17:39:23Z | 013-weighing-station-ui | artifact | test-walkthrough.md: 229 client tests (21 new) + 681 server tests green; all story 005 criteria met; evidence STEP-24-overshoot-ui.png (panel, dialog, after the override; captured on weighingms_test); all three Step 24 evidence files now exist; awaiting Test checkpoint |
 | 2026-12-22T17:41:52Z | 013-weighing-station-ui | completed | Test approved by human; bolt-complete.cjs: bolt complete, story 005 complete; unit 006 stays in progress (bolts 016, 017 remain) |
+| 2026-12-23T06:51:44Z | 016-weighing-station-ui | started | Stage 1: Plan (V3 Confirm & print: summary, write-back status + Retry, ticket preview + print, next batch; Workbook Steps 26-27 UI) |
+| 2026-12-23T06:53:46Z | 016-weighing-station-ui | artifact | implementation-plan.md written (DoneView from the confirm answer's completion, write-back row + Retry, ticket preview with the server SVG, Print/Retry print/Reprint (F1), Next batch (F3), reopen a PENDING batch from the queue; client only; 7 decisions); awaiting Plan checkpoint |
+| 2026-12-23T07:04:39Z | 016-weighing-station-ui | stage-complete | Plan approved by human (decisions 1-7); Stage 2: Implement started |
+| 2026-12-23T07:17:18Z | 016-weighing-station-ui | artifact | V3 DoneView (summary, write-back row + Retry, ticket preview with server SVG, Print/Retry print/Reprint F1, Next batch F3), queue reopen of a PENDING batch; implementation-walkthrough.md (4 deviations); npm run check green (762 server + 260 client tests); awaiting Implement checkpoint |
+| 2026-12-23T08:39:54Z | 016-weighing-station-ui | stage-complete | Implement approved by human; Stage 3: Test started |
+| 2026-12-23T08:57:59Z | 016-weighing-station-ui | artifact | test-walkthrough.md written (npm run check green: 762 server + 260 client tests; test:process 3/3; live runs A CONFIRMED/print/reprint/printer fault/F3 WEIGHED and B PENDING/reopen/Retry CONFIRMED on the built app; evidence STEP-26-ui.png, STEP-27-ticket-ui.png); awaiting Test checkpoint |
+| 2026-12-23T09:32:34Z | 016-weighing-station-ui | completed | Test approved by human; bolt-complete.cjs: bolt complete, story 006 complete; unit 006 stays in progress (bolt 017 remains) |
 
 ## Execution Summary
 
@@ -76,9 +83,9 @@ last_updated: 2026-12-22T17:41:52Z
 |--------|-------|
 | Original bolts planned | 6 |
 | Current bolt count | 6 |
-| Bolts completed | 4 |
+| Bolts completed | 5 |
 | Bolts in progress | 0 |
-| Bolts remaining | 2 |
+| Bolts remaining | 1 |
 | Replanning events | 0 |
 
 ## Notes
