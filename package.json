@@ -17,10 +17,11 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
     "test": "npm test -w server && npm test -w client",
     "test:process": "npm run test:process -w server",
+    "test:e2e": "npm run build && playwright test -c playwright",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client && tsc -p playwright --noEmit",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w server",
@@ -28,6 +29,7 @@
     "db:reset": "npm run db:reset -w server"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "concurrently": "^10.0.6",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",

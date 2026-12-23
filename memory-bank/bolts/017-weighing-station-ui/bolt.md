@@ -3,19 +3,33 @@ id: 017-weighing-station-ui
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [008-end-to-end-batch-and-failure-scenarios]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 008-end-to-end-batch-and-failure-scenarios
+created: '2026-11-04T12:38:32Z'
+started: '2026-12-23T09:50:58Z'
+completed: '2026-12-23T12:36:06Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [016-weighing-station-ui]
+stages_completed:
+  - name: plan
+    completed: '2026-12-23T10:14:51Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-12-23T10:53:12Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-23T12:35:59Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 016-weighing-station-ui
 enables_bolts: []
-requires_units: [001-orgatex-integration, 002-device-integration, 003-batch-recipe-management, 004-weighing-session, 005-ticket-printing]
+requires_units:
+  - 001-orgatex-integration
+  - 002-device-integration
+  - 003-batch-recipe-management
+  - 004-weighing-session
+  - 005-ticket-printing
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1

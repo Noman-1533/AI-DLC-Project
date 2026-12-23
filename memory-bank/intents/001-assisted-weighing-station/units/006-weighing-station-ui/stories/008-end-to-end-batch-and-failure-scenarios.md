@@ -2,11 +2,11 @@
 id: 008-end-to-end-batch-and-failure-scenarios
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
-status: ready
+status: complete
 priority: must
-created: 2026-11-04T12:21:39Z
+created: '2026-11-04T12:21:39Z'
 assigned_bolt: 017-weighing-station-ui
-implemented: false
+implemented: true
 ---
 
 # Story: 008-end-to-end-batch-and-failure-scenarios

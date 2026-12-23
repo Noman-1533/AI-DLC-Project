@@ -1,9 +1,9 @@
 ---
 intent: 001-assisted-weighing-station
 phase: inception
-status: requirements-approved
-created: 2026-10-26T14:26:38Z
-updated: 2026-11-04T07:03:58Z
+status: complete
+created: '2026-10-26T14:26:38Z'
+updated: '2026-11-04T07:03:58Z'
 ---
 
 # Requirements: Assisted Dyestuff Weighing Station (WeighingMS)

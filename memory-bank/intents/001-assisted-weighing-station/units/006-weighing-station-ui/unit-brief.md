@@ -2,11 +2,11 @@
 unit: 006-weighing-station-ui
 intent: 001-assisted-weighing-station
 phase: inception
-status: ready
+status: complete
 unit_type: frontend
 default_bolt_type: simple-construction-bolt
-created: 2026-11-04T12:04:35Z
-updated: 2026-11-04T12:19:48Z
+created: '2026-11-04T12:04:35Z'
+updated: '2026-11-04T12:19:48Z'
 ---
 
 # Unit Brief: Weighing Station UI
