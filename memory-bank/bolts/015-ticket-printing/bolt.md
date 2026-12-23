@@ -3,19 +3,32 @@ id: 015-ticket-printing
 unit: 005-ticket-printing
 intent: 001-assisted-weighing-station
 type: simple-construction-bolt
-status: planned
-stories: [001-compose-ticket-from-records, 003-reprint-ticket]
-created: 2026-11-04T12:38:32Z
-started: null
-completed: null
+status: complete
+stories:
+  - 001-compose-ticket-from-records
+  - 003-reprint-ticket
+created: '2026-11-04T12:38:32Z'
+started: '2026-12-23T05:04:10Z'
+completed: '2026-12-23T06:05:04Z'
 current_stage: null
-stages_completed: []
-
-requires_bolts: [014-weighing-session, 005-ticket-printing]
-enables_bolts: [016-weighing-station-ui]
-requires_units: [004-weighing-session]
+stages_completed:
+  - name: plan
+    completed: '2026-12-23T05:06:06Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-12-23T05:42:08Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-23T06:05:02Z'
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 014-weighing-session
+  - 005-ticket-printing
+enables_bolts:
+  - 016-weighing-station-ui
+requires_units:
+  - 004-weighing-session
 blocks: true
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1

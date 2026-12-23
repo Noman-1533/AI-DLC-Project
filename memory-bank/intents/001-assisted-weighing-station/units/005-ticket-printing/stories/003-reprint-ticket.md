@@ -2,11 +2,11 @@
 id: 003-reprint-ticket
 unit: 005-ticket-printing
 intent: 001-assisted-weighing-station
-status: ready
+status: complete
 priority: could
-created: 2026-11-04T12:21:39Z
+created: '2026-11-04T12:21:39Z'
 assigned_bolt: 015-ticket-printing
-implemented: false
+implemented: true
 ---
 
 # Story: 003-reprint-ticket

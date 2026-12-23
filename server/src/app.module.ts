@@ -14,6 +14,7 @@ import { PrinterGatewayModule } from './modules/printer-gateway/printer-gateway.
 import { ScaleGatewayModule } from './modules/scale-gateway/scale-gateway.module';
 import { ScannerGatewayModule } from './modules/scanner-gateway/scanner-gateway.module';
 import { TrainingSimModule } from './modules/training-sim/training-sim.module';
+import { TicketsModule } from './modules/tickets/tickets.module';
 import { WeighingModule } from './modules/weighing/weighing.module';
 
 /** Built UI (`npm run build`), served by NestJS next to /api. Absent in dev (Vite serves it). */
@@ -42,6 +43,7 @@ function clientStaticModule(): DynamicModule[] {
     // WeighingMS features (one module per unit).
     BatchesModule,
     WeighingModule,
+    TicketsModule,
     ...clientStaticModule(),
   ],
 })

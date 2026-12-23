@@ -59,6 +59,23 @@ describe('architecture boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('the tickets module prints only through the PRINTER_GATEWAY port and reads weighing through its repositories', () => {
+    const tickets = files.filter((f) => f.path.startsWith('modules/tickets/'));
+    expect(tickets.length).toBeGreaterThanOrEqual(5);
+    const imports = tickets.flatMap((f) =>
+      [...f.code.matchAll(/from '([^']*)'/g)].map((m) => ({ path: f.path, from: m[1] })),
+    );
+    const offenders = imports.filter(
+      (i) =>
+        /dummy-|adapter/.test(i.from) ||
+        (/printer-gateway\//.test(i.from) &&
+          !/printer-gateway\/(printer\.gateway|printer-gateway\.module)$/.test(i.from)) ||
+        (/weighing\//.test(i.from) &&
+          !/weighing\/(weighing\.module|infrastructure\/[a-z-]+\.repository)$/.test(i.from)),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it.each(['scale-gateway', 'scanner-gateway', 'printer-gateway'])(
     'the %s never uses the database (it talks HTTP only)',
     (gatewayModule) => {

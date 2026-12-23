@@ -347,3 +347,14 @@ enum WriteBackStatus {
   @@map("write_back_status")
   @@schema("weighingms")
 }
+
+/// Short component names for the weighing ticket (bolt 015, story 005/001, plan decision 3).
+/// WeighingMS-owned configuration, seeded from the prototype ticket; components without an entry
+/// use the naming rule (the brand prefix dropped).
+model TicketShortName {
+  dyestuffCode String @id @map("dyestuff_code")
+  shortName    String @map("short_name")
+
+  @@map("ticket_short_name")
+  @@schema("weighingms")
+}

@@ -17,6 +17,7 @@ export interface AppEnv {
   SCALE_THRESHOLD_MG: number;
   STATION_STATUS_TIMEOUT_MS: number;
   REQUIRE_DYESTUFF_SCAN: boolean;
+  TICKET_HEADER: string;
 }
 
 /** Used by `ConfigModule.forRoot({ validate })`: fails fast at boot on a bad environment. */
@@ -41,6 +42,7 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
       'STATION_STATUS_TIMEOUT_MS',
     ),
     REQUIRE_DYESTUFF_SCAN: toBoolean(raw.REQUIRE_DYESTUFF_SCAN ?? 'false', 'REQUIRE_DYESTUFF_SCAN'),
+    TICKET_HEADER: toTicketHeader(raw.TICKET_HEADER),
   };
 }
 
@@ -93,6 +95,22 @@ export class AppConfig {
   get requireDyestuffScan(): boolean {
     return this.config.get('REQUIRE_DYESTUFF_SCAN', { infer: true });
   }
+  /** NFR-15 / IR-16 (bolt 015): the first line of the weighing ticket. */
+  get ticketHeader(): string {
+    return this.config.get('TICKET_HEADER', { infer: true });
+  }
+}
+
+/** The ticket header: 1-80 characters, no control characters (the printer's own limits). */
+export const DEFAULT_TICKET_HEADER = 'FCI DYEING \u2014 WEIGHING TICKET';
+function toTicketHeader(value: unknown): string {
+  const header = optionalString(value) ?? DEFAULT_TICKET_HEADER;
+  if (!/^[^\p{Cc}]{1,80}$/u.test(header)) {
+    throw new Error(
+      'Environment variable TICKET_HEADER must be 1-80 characters, no control characters',
+    );
+  }
+  return header;
 }
 
 function requireString(value: unknown, name: string): string {

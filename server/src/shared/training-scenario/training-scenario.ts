@@ -88,6 +88,13 @@ export interface ScenarioSupervisor {
   isDefault: boolean;
 }
 
+/** A short name printed on the weighing ticket (bolt 015, plan decision 3). */
+export interface ScenarioTicketShortName {
+  dyestuffCode: string;
+  /** 1-11 characters: the ticket's component column (plan decision 4). */
+  shortName: string;
+}
+
 export interface TrainingScenario {
   scenario: string;
   version: number;
@@ -97,6 +104,7 @@ export interface TrainingScenario {
   weighingms: {
     operators: ScenarioOperator[];
     supervisors?: ScenarioSupervisor[];
+    ticketShortNames?: ScenarioTicketShortName[];
     containers: ScenarioContainer[];
     containerAssignments: ScenarioContainerAssignment[];
   };
@@ -167,6 +175,15 @@ export function assertValidScenario(scenario: TrainingScenario): void {
   }
   if (supervisors.length > 0 && supervisors.filter((s) => s.isDefault === true).length !== 1) {
     throw new Error('Exactly one supervisor must be the default (isDefault: true)');
+  }
+
+  const shortNames = new Set<string>();
+  for (const s of scenario.weighingms?.ticketShortNames ?? []) {
+    if (shortNames.has(s.dyestuffCode)) throw new Error(`Duplicate short name ${s.dyestuffCode}`);
+    shortNames.add(s.dyestuffCode);
+    if (!/^[\x20-\x7e]{1,11}$/.test(s.shortName ?? '') || s.shortName.trim() !== s.shortName) {
+      throw new Error(`${s.dyestuffCode}: shortName must be 1-11 printable ASCII characters`);
+    }
   }
 
   const containerIds = new Set<string>();

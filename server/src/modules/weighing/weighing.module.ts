@@ -50,5 +50,7 @@ import { WeighingController } from './weighing.controller';
     SupervisorRepository,
     { provide: PIN_HASHER, useClass: ScryptPinHasher },
   ],
+  /** Read by the tickets module (unit 005, bolt 015): the completed session and its records. */
+  exports: [SessionRepository, WeighingRecordRepository, AuditEventRepository],
 })
 export class WeighingModule {}

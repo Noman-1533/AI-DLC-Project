@@ -30,7 +30,9 @@ export type SessionEventType =
   | 'OVERRIDE'
   | 'OVERRIDE_REFUSED'
   | 'SESSION_COMPLETED'
-  | 'WRITE_BACK';
+  | 'WRITE_BACK'
+  | 'TICKET'
+  | 'TICKET_REPRINT';
 export type VerificationState = 'UNVERIFIED' | 'VERIFIED' | 'MISMATCH';
 
 /** The ACTIVE component's identity after the last verify scan (story 005). */

@@ -54,3 +54,24 @@ describe('validateEnv: REQUIRE_DYESTUFF_SCAN (bolt 010, D-09)', () => {
     );
   });
 });
+
+describe('validateEnv: TICKET_HEADER (bolt 015, NFR-15, IR-16)', () => {
+  it('defaults to the prototype header', () => {
+    expect(validateEnv(BASE).TICKET_HEADER).toBe('FCI DYEING — WEIGHING TICKET');
+  });
+
+  it('takes the header from the environment, trimmed', () => {
+    expect(validateEnv({ ...BASE, TICKET_HEADER: '  PLANT 2 — TICKET ' }).TICKET_HEADER).toBe(
+      'PLANT 2 — TICKET',
+    );
+  });
+
+  it.each(['A'.repeat(81), 'LINE\tTAB'])(
+    'refuses %j at boot (1-80, no control characters)',
+    (value) => {
+      expect(() => validateEnv({ ...BASE, TICKET_HEADER: value })).toThrow(
+        'TICKET_HEADER must be 1-80 characters',
+      );
+    },
+  );
+});

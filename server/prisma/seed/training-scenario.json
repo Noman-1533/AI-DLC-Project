@@ -306,6 +306,13 @@
         "isDefault": true
       }
     ],
+    "ticketShortNames": [
+      { "dyestuffCode": "DYE-1180", "shortName": "Blue RSPL" },
+      { "dyestuffCode": "DYE-2204", "shortName": "Red RB" },
+      { "dyestuffCode": "DYE-4471", "shortName": "Yellow RGB" },
+      { "dyestuffCode": "AUX-0101", "shortName": "Na2SO4" },
+      { "dyestuffCode": "AUX-0107", "shortName": "Soda Ash" }
+    ],
     "containers": [
       {
         "containerId": "C-09",

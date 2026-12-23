@@ -26,6 +26,15 @@ export class WeighingRecordRepository {
     });
   }
 
+  /** Bolt 015: the session's records with operator and supervisor, for the weighing ticket. */
+  findBySessionWithPeople(sessionId: string) {
+    return this.prisma.weighingRecord.findMany({
+      where: { sessionId },
+      orderBy: { seq: 'asc' },
+      include: { operator: { select: { operatorId: true, name: true } } },
+    });
+  }
+
   findBySessionAndSeq(sessionId: string, seq: number): Promise<WeighingRecordDraft | null> {
     return this.prisma.weighingRecord.findUnique({ where: { sessionId_seq: { sessionId, seq } } });
   }

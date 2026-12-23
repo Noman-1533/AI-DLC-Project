@@ -1,0 +1,381 @@
+{
+  "workbookStep": 27,
+  "title": "Weighing ticket of B-24187: compose, print, reprint (bolt 015)",
+  "capturedAt": "2026-12-23T06:01:36.753Z",
+  "environment": "built server on weighingms_test (port 3988); a recording proxy (port 3989) between WeighingMS and the Dummy Printer",
+  "sessionId": "03c6dac8-0bfa-40e4-b9b8-125d0ed19a13",
+  "composed": {
+    "sessionId": "03c6dac8-0bfa-40e4-b9b8-125d0ed19a13",
+    "batchId": "B-24187",
+    "header": "FCI DYEING — WEIGHING TICKET",
+    "lines": [
+      "--------------------------------",
+      "BATCH   B-24187",
+      "ORDER   SO-9931",
+      "MACHINE JET-04",
+      "SHADE   Teal 4C",
+      "DATE    2026-12-23 12:01",
+      "OPER.   R. Karim",
+      "--------------------------------",
+      "COMPONENT       TGT     ACT",
+      "Blue RSPL    1240.0  1241.5 g",
+      "Red RB        386.0   385.4 g",
+      "Yellow RGB     94.0    94.2 g",
+      "Na2SO4       24.000  23.980 kg",
+      "Soda Ash      9.600   9.621 kg",
+      "--------------------------------",
+      "ALL WITHIN TOLERANCE"
+    ],
+    "barcode": {
+      "symbology": "CODE128",
+      "data": "B-24187",
+      "svg": "<svg viewBox=\"0 0 242 77\" xmlns=\"http://www.w3.org/2000/svg\">\n<path stroke=\"#000000\" stroke-width=\"4\" d=\"M22 73L22 4M56 73L56 4M72 73L72 4M88 73L88 4M132 73L132 4M176 73L176 4M184 73L184 4M192 73L192 4M198 73L198 4M220 73L220 4\" />\n<path stroke=\"#000000\" stroke-width=\"2\" d=\"M27 73L27 4M33 73L33 4M43 73L43 4M51 73L51 4M65 73L65 4M105 73L105 4M109 73L109 4M141 73L141 4M149 73L149 4M165 73L165 4M169 73L169 4M215 73L215 4\" />\n<path stroke=\"#000000\" stroke-width=\"6\" d=\"M79 73L79 4M97 73L97 4M115 73L115 4M209 73L209 4\" />\n<path stroke=\"#000000\" stroke-width=\"8\" d=\"M124 73L124 4M156 73L156 4\" />\n</svg>\n"
+    },
+    "printed": {
+      "count": 0,
+      "lastTicketId": null,
+      "lastPrintedAt": null
+    }
+  },
+  "print": {
+    "status": 201,
+    "body": {
+      "ticketId": "TKT-000001",
+      "receivedAt": "2026-12-23T06:01:36.422Z",
+      "reprint": false,
+      "content": "FCI DYEING — WEIGHING TICKET\n--------------------------------\nBATCH   B-24187\nORDER   SO-9931\nMACHINE JET-04\nSHADE   Teal 4C\nDATE    2026-12-23 12:01\nOPER.   R. Karim\n--------------------------------\nCOMPONENT       TGT     ACT\nBlue RSPL    1240.0  1241.5 g\nRed RB        386.0   385.4 g\nYellow RGB     94.0    94.2 g\nNa2SO4       24.000  23.980 kg\nSoda Ash      9.600   9.621 kg\n--------------------------------\nALL WITHIN TOLERANCE\n[CODE 128: B-24187]\nB-24187",
+      "ticket": {
+        "sessionId": "03c6dac8-0bfa-40e4-b9b8-125d0ed19a13",
+        "batchId": "B-24187",
+        "header": "FCI DYEING — WEIGHING TICKET",
+        "lines": [
+          "--------------------------------",
+          "BATCH   B-24187",
+          "ORDER   SO-9931",
+          "MACHINE JET-04",
+          "SHADE   Teal 4C",
+          "DATE    2026-12-23 12:01",
+          "OPER.   R. Karim",
+          "--------------------------------",
+          "COMPONENT       TGT     ACT",
+          "Blue RSPL    1240.0  1241.5 g",
+          "Red RB        386.0   385.4 g",
+          "Yellow RGB     94.0    94.2 g",
+          "Na2SO4       24.000  23.980 kg",
+          "Soda Ash      9.600   9.621 kg",
+          "--------------------------------",
+          "ALL WITHIN TOLERANCE"
+        ],
+        "barcode": {
+          "symbology": "CODE128",
+          "data": "B-24187",
+          "svg": "<svg viewBox=\"0 0 242 77\" xmlns=\"http://www.w3.org/2000/svg\">\n<path stroke=\"#000000\" stroke-width=\"4\" d=\"M22 73L22 4M56 73L56 4M72 73L72 4M88 73L88 4M132 73L132 4M176 73L176 4M184 73L184 4M192 73L192 4M198 73L198 4M220 73L220 4\" />\n<path stroke=\"#000000\" stroke-width=\"2\" d=\"M27 73L27 4M33 73L33 4M43 73L43 4M51 73L51 4M65 73L65 4M105 73L105 4M109 73L109 4M141 73L141 4M149 73L149 4M165 73L165 4M169 73L169 4M215 73L215 4\" />\n<path stroke=\"#000000\" stroke-width=\"6\" d=\"M79 73L79 4M97 73L97 4M115 73L115 4M209 73L209 4\" />\n<path stroke=\"#000000\" stroke-width=\"8\" d=\"M124 73L124 4M156 73L156 4\" />\n</svg>\n"
+        },
+        "printed": {
+          "count": 1,
+          "lastTicketId": "TKT-000001",
+          "lastPrintedAt": "2026-12-23T06:01:36.389Z"
+        }
+      }
+    }
+  },
+  "reprint": {
+    "status": 201,
+    "body": {
+      "ticketId": "TKT-000002",
+      "receivedAt": "2026-12-23T06:01:36.680Z",
+      "reprint": true,
+      "content": "FCI DYEING — WEIGHING TICKET\n*** REPRINT 2026-12-23 12:01 ***\n--------------------------------\nBATCH   B-24187\nORDER   SO-9931\nMACHINE JET-04\nSHADE   Teal 4C\nDATE    2026-12-23 12:01\nOPER.   R. Karim\n--------------------------------\nCOMPONENT       TGT     ACT\nBlue RSPL    1240.0  1241.5 g\nRed RB        386.0   385.4 g\nYellow RGB     94.0    94.2 g\nNa2SO4       24.000  23.980 kg\nSoda Ash      9.600   9.621 kg\n--------------------------------\nALL WITHIN TOLERANCE\n[CODE 128: B-24187]\nB-24187",
+      "ticket": {
+        "sessionId": "03c6dac8-0bfa-40e4-b9b8-125d0ed19a13",
+        "batchId": "B-24187",
+        "header": "FCI DYEING — WEIGHING TICKET",
+        "lines": [
+          "*** REPRINT 2026-12-23 12:01 ***",
+          "--------------------------------",
+          "BATCH   B-24187",
+          "ORDER   SO-9931",
+          "MACHINE JET-04",
+          "SHADE   Teal 4C",
+          "DATE    2026-12-23 12:01",
+          "OPER.   R. Karim",
+          "--------------------------------",
+          "COMPONENT       TGT     ACT",
+          "Blue RSPL    1240.0  1241.5 g",
+          "Red RB        386.0   385.4 g",
+          "Yellow RGB     94.0    94.2 g",
+          "Na2SO4       24.000  23.980 kg",
+          "Soda Ash      9.600   9.621 kg",
+          "--------------------------------",
+          "ALL WITHIN TOLERANCE"
+        ],
+        "barcode": {
+          "symbology": "CODE128",
+          "data": "B-24187",
+          "svg": "<svg viewBox=\"0 0 242 77\" xmlns=\"http://www.w3.org/2000/svg\">\n<path stroke=\"#000000\" stroke-width=\"4\" d=\"M22 73L22 4M56 73L56 4M72 73L72 4M88 73L88 4M132 73L132 4M176 73L176 4M184 73L184 4M192 73L192 4M198 73L198 4M220 73L220 4\" />\n<path stroke=\"#000000\" stroke-width=\"2\" d=\"M27 73L27 4M33 73L33 4M43 73L43 4M51 73L51 4M65 73L65 4M105 73L105 4M109 73L109 4M141 73L141 4M149 73L149 4M165 73L165 4M169 73L169 4M215 73L215 4\" />\n<path stroke=\"#000000\" stroke-width=\"6\" d=\"M79 73L79 4M97 73L97 4M115 73L115 4M209 73L209 4\" />\n<path stroke=\"#000000\" stroke-width=\"8\" d=\"M124 73L124 4M156 73L156 4\" />\n</svg>\n"
+        },
+        "printed": {
+          "count": 2,
+          "lastTicketId": "TKT-000002",
+          "lastPrintedAt": "2026-12-23T06:01:36.673Z"
+        }
+      }
+    }
+  },
+  "printerExchanges": [
+    {
+      "at": "2026-12-23T06:01:36.429Z",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:3988/api/tickets",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "batchId": "B-24187",
+          "header": "FCI DYEING — WEIGHING TICKET",
+          "lines": [
+            "--------------------------------",
+            "BATCH   B-24187",
+            "ORDER   SO-9931",
+            "MACHINE JET-04",
+            "SHADE   Teal 4C",
+            "DATE    2026-12-23 12:01",
+            "OPER.   R. Karim",
+            "--------------------------------",
+            "COMPONENT       TGT     ACT",
+            "Blue RSPL    1240.0  1241.5 g",
+            "Red RB        386.0   385.4 g",
+            "Yellow RGB     94.0    94.2 g",
+            "Na2SO4       24.000  23.980 kg",
+            "Soda Ash      9.600   9.621 kg",
+            "--------------------------------",
+            "ALL WITHIN TOLERANCE"
+          ],
+          "barcode": {
+            "symbology": "CODE128",
+            "data": "B-24187"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "ticketId": "TKT-000001",
+          "batchId": "B-24187",
+          "receivedAt": "2026-12-23T06:01:36.422Z",
+          "content": "FCI DYEING — WEIGHING TICKET\n--------------------------------\nBATCH   B-24187\nORDER   SO-9931\nMACHINE JET-04\nSHADE   Teal 4C\nDATE    2026-12-23 12:01\nOPER.   R. Karim\n--------------------------------\nCOMPONENT       TGT     ACT\nBlue RSPL    1240.0  1241.5 g\nRed RB        386.0   385.4 g\nYellow RGB     94.0    94.2 g\nNa2SO4       24.000  23.980 kg\nSoda Ash      9.600   9.621 kg\n--------------------------------\nALL WITHIN TOLERANCE\n[CODE 128: B-24187]\nB-24187"
+        }
+      }
+    },
+    {
+      "at": "2026-12-23T06:01:36.683Z",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:3988/api/tickets",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "batchId": "B-24187",
+          "header": "FCI DYEING — WEIGHING TICKET",
+          "lines": [
+            "*** REPRINT 2026-12-23 12:01 ***",
+            "--------------------------------",
+            "BATCH   B-24187",
+            "ORDER   SO-9931",
+            "MACHINE JET-04",
+            "SHADE   Teal 4C",
+            "DATE    2026-12-23 12:01",
+            "OPER.   R. Karim",
+            "--------------------------------",
+            "COMPONENT       TGT     ACT",
+            "Blue RSPL    1240.0  1241.5 g",
+            "Red RB        386.0   385.4 g",
+            "Yellow RGB     94.0    94.2 g",
+            "Na2SO4       24.000  23.980 kg",
+            "Soda Ash      9.600   9.621 kg",
+            "--------------------------------",
+            "ALL WITHIN TOLERANCE"
+          ],
+          "barcode": {
+            "symbology": "CODE128",
+            "data": "B-24187"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "ticketId": "TKT-000002",
+          "batchId": "B-24187",
+          "receivedAt": "2026-12-23T06:01:36.680Z",
+          "content": "FCI DYEING — WEIGHING TICKET\n*** REPRINT 2026-12-23 12:01 ***\n--------------------------------\nBATCH   B-24187\nORDER   SO-9931\nMACHINE JET-04\nSHADE   Teal 4C\nDATE    2026-12-23 12:01\nOPER.   R. Karim\n--------------------------------\nCOMPONENT       TGT     ACT\nBlue RSPL    1240.0  1241.5 g\nRed RB        386.0   385.4 g\nYellow RGB     94.0    94.2 g\nNa2SO4       24.000  23.980 kg\nSoda Ash      9.600   9.621 kg\n--------------------------------\nALL WITHIN TOLERANCE\n[CODE 128: B-24187]\nB-24187"
+        }
+      }
+    },
+    {
+      "at": "2026-12-23T06:01:36.721Z",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:3988/api/tickets",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "batchId": "B-24187",
+          "header": "FCI DYEING — WEIGHING TICKET",
+          "lines": [
+            "*** REPRINT 2026-12-23 12:01 ***",
+            "--------------------------------",
+            "BATCH   B-24187",
+            "ORDER   SO-9931",
+            "MACHINE JET-04",
+            "SHADE   Teal 4C",
+            "DATE    2026-12-23 12:01",
+            "OPER.   R. Karim",
+            "--------------------------------",
+            "COMPONENT       TGT     ACT",
+            "Blue RSPL    1240.0  1241.5 g",
+            "Red RB        386.0   385.4 g",
+            "Yellow RGB     94.0    94.2 g",
+            "Na2SO4       24.000  23.980 kg",
+            "Soda Ash      9.600   9.621 kg",
+            "--------------------------------",
+            "ALL WITHIN TOLERANCE"
+          ],
+          "barcode": {
+            "symbology": "CODE128",
+            "data": "B-24187"
+          }
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "error": {
+            "code": "PRINTER_UNAVAILABLE",
+            "message": "Printer is unavailable",
+            "details": {
+              "reason": "unavailable"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "printerJobs": [
+    {
+      "ticketId": "TKT-000001",
+      "batchId": "B-24187",
+      "receivedAt": "2026-12-23T06:01:36.422Z",
+      "content": "FCI DYEING — WEIGHING TICKET\n--------------------------------\nBATCH   B-24187\nORDER   SO-9931\nMACHINE JET-04\nSHADE   Teal 4C\nDATE    2026-12-23 12:01\nOPER.   R. Karim\n--------------------------------\nCOMPONENT       TGT     ACT\nBlue RSPL    1240.0  1241.5 g\nRed RB        386.0   385.4 g\nYellow RGB     94.0    94.2 g\nNa2SO4       24.000  23.980 kg\nSoda Ash      9.600   9.621 kg\n--------------------------------\nALL WITHIN TOLERANCE\n[CODE 128: B-24187]\nB-24187",
+      "ticket": {
+        "batchId": "B-24187",
+        "header": "FCI DYEING — WEIGHING TICKET",
+        "lines": [
+          "--------------------------------",
+          "BATCH   B-24187",
+          "ORDER   SO-9931",
+          "MACHINE JET-04",
+          "SHADE   Teal 4C",
+          "DATE    2026-12-23 12:01",
+          "OPER.   R. Karim",
+          "--------------------------------",
+          "COMPONENT       TGT     ACT",
+          "Blue RSPL    1240.0  1241.5 g",
+          "Red RB        386.0   385.4 g",
+          "Yellow RGB     94.0    94.2 g",
+          "Na2SO4       24.000  23.980 kg",
+          "Soda Ash      9.600   9.621 kg",
+          "--------------------------------",
+          "ALL WITHIN TOLERANCE"
+        ],
+        "barcode": {
+          "symbology": "CODE128",
+          "data": "B-24187"
+        }
+      }
+    },
+    {
+      "ticketId": "TKT-000002",
+      "batchId": "B-24187",
+      "receivedAt": "2026-12-23T06:01:36.680Z",
+      "content": "FCI DYEING — WEIGHING TICKET\n*** REPRINT 2026-12-23 12:01 ***\n--------------------------------\nBATCH   B-24187\nORDER   SO-9931\nMACHINE JET-04\nSHADE   Teal 4C\nDATE    2026-12-23 12:01\nOPER.   R. Karim\n--------------------------------\nCOMPONENT       TGT     ACT\nBlue RSPL    1240.0  1241.5 g\nRed RB        386.0   385.4 g\nYellow RGB     94.0    94.2 g\nNa2SO4       24.000  23.980 kg\nSoda Ash      9.600   9.621 kg\n--------------------------------\nALL WITHIN TOLERANCE\n[CODE 128: B-24187]\nB-24187",
+      "ticket": {
+        "batchId": "B-24187",
+        "header": "FCI DYEING — WEIGHING TICKET",
+        "lines": [
+          "*** REPRINT 2026-12-23 12:01 ***",
+          "--------------------------------",
+          "BATCH   B-24187",
+          "ORDER   SO-9931",
+          "MACHINE JET-04",
+          "SHADE   Teal 4C",
+          "DATE    2026-12-23 12:01",
+          "OPER.   R. Karim",
+          "--------------------------------",
+          "COMPONENT       TGT     ACT",
+          "Blue RSPL    1240.0  1241.5 g",
+          "Red RB        386.0   385.4 g",
+          "Yellow RGB     94.0    94.2 g",
+          "Na2SO4       24.000  23.980 kg",
+          "Soda Ash      9.600   9.621 kg",
+          "--------------------------------",
+          "ALL WITHIN TOLERANCE"
+        ],
+        "barcode": {
+          "symbology": "CODE128",
+          "data": "B-24187"
+        }
+      }
+    }
+  ],
+  "printerFault": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "PRINTER_UNAVAILABLE",
+        "message": "Printer is unavailable",
+        "details": {
+          "reason": "Error: HTTP 503"
+        }
+      }
+    },
+    "sessionAfter": {
+      "status": "COMPLETE",
+      "writeBack": "CONFIRMED"
+    }
+  },
+  "ticketEvents": [
+    {
+      "eventId": "170803b1-aebf-41a3-acaf-787a60d37173",
+      "type": "TICKET",
+      "operatorId": "OP-01",
+      "at": "2026-12-23T06:01:36.389Z",
+      "payload": {
+        "reprint": false,
+        "ticketId": "TKT-000001"
+      }
+    },
+    {
+      "eventId": "303421eb-7a84-48d3-9150-c4ddb55cbd5a",
+      "type": "TICKET_REPRINT",
+      "operatorId": "OP-01",
+      "at": "2026-12-23T06:01:36.673Z",
+      "payload": {
+        "ticketId": "TKT-000002",
+        "reprintedAt": "2026-12-23T06:01:36.673Z"
+      }
+    }
+  ]
+}

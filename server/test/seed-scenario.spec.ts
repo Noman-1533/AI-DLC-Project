@@ -136,6 +136,17 @@ describe('training-scenario.json (DB-2 single source)', () => {
       });
       expect(() => assertValidScenario(two)).toThrow(/Exactly one operator must be the default/);
     });
+
+    it('a duplicate ticket short name, or one that does not fit the ticket column (bolt 015)', () => {
+      const twice = base();
+      twice.weighingms.ticketShortNames!.push({ dyestuffCode: 'DYE-1180', shortName: 'X' });
+      expect(() => assertValidScenario(twice)).toThrow(/Duplicate short name DYE-1180/);
+      for (const shortName of ['Twelve chars', '', ' Pad', 'Bleué']) {
+        const s = base();
+        s.weighingms.ticketShortNames![0].shortName = shortName;
+        expect(() => assertValidScenario(s)).toThrow(/shortName must be 1-11 printable ASCII/);
+      }
+    });
   });
 
   it('seeds only the operator the requirements name: R. Karim · Shift A, the default (D-12)', () => {
@@ -160,6 +171,16 @@ describe('training-scenario.json (DB-2 single source)', () => {
     expect(forBatch('B-24188')).toEqual(expected);
     expect(forBatch('B-24190')).toEqual([]);
     expect(forBatch('B-24191')).toEqual([]);
+  });
+
+  it('seeds the short names of the prototype ticket for B-24187 (bolt 015, plan decision 3)', () => {
+    expect(scenario.weighingms.ticketShortNames).toEqual([
+      { dyestuffCode: 'DYE-1180', shortName: 'Blue RSPL' },
+      { dyestuffCode: 'DYE-2204', shortName: 'Red RB' },
+      { dyestuffCode: 'DYE-4471', shortName: 'Yellow RGB' },
+      { dyestuffCode: 'AUX-0101', shortName: 'Na2SO4' },
+      { dyestuffCode: 'AUX-0107', shortName: 'Soda Ash' },
+    ]);
   });
 
   it('accepts a scenario without the weighingms section (older files)', () => {
