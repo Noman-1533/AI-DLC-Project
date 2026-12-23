@@ -1,0 +1,15 @@
+2026-12-23T13:11:07.639Z  screenshot 01-part1-batch-queue.png
+2026-12-23T13:11:12.407Z  screenshot 02-part2-recipe-five-components.png
+2026-12-23T13:11:12.407Z  recipe loaded, session cfc4e975-959f-41da-856c-23458e878b92
+2026-12-23T13:11:23.923Z  screenshot 03-part3-yellow-rgb-3kg-scale.png
+2026-12-23T13:11:27.119Z  screenshot 04-part3-sodium-sulphate-32kg-scale.png
+2026-12-23T13:11:30.383Z  screenshot 05-part4-invalid-weight-blocked.png
+2026-12-23T13:11:33.662Z  screenshot 06-part4-over-tolerance-blocked.png
+2026-12-23T13:11:36.939Z  screenshot 07-part4-within-tolerance-enabled.png
+2026-12-23T13:11:44.473Z  screenshot 08-part5-batch-complete.png
+2026-12-23T13:11:48.475Z  screenshot 09-part6-orgatex-request.png
+2026-12-23T13:11:52.121Z  screenshot 10-part6-orgatex-response.png
+2026-12-23T13:11:55.810Z  screenshot 11-part6-stored-transaction.png
+2026-12-23T13:12:00.632Z  screenshot 12-part7-ticket-printed.png
+2026-12-23T13:12:04.326Z  screenshot 13-part7-printer-job.png
+2026-12-23T13:12:34.467Z  screenshot 14-part8-playwright-result.png
